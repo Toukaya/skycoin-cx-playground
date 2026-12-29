@@ -70,8 +70,8 @@ func CxosReplayVerifyTwoPassRunFon(cxosState *CxosState) {
 		replayState.replayNoticeText = replayState.replayVerifyText
 		return
 	}
-	var stateHash1 str = cxosreplay.ReplayHashTextFof(state1)
-	var stateHash2 str = cxosreplay.ReplayHashTextFof(state2)
+	var stateHash1 str = cxosreplay.ReplayStateHashTextFof(state1)
+	var stateHash2 str = cxosreplay.ReplayStateHashTextFof(state2)
 	if !string.EqualityByByteValue(state1, state2) || !string.EqualityByByteValue(stateHash1, stateHash2) {
 		replayState.replayVerifyText = sprintf("2x REPLAY FAIL: state mismatch %s != %s", stateHash1, stateHash2)
 		replayState.replayNoticeText = replayState.replayVerifyText

@@ -109,7 +109,7 @@ func main() {
 		cxostext.FileSandboxEndFon()
 		CxosReplaySimRunning = false
 		if recordOk {
-			cxostext.PageLogLinePrintFon(sprintf("# manifest state_hash=%s", cxosreplay.ReplayHashTextFof(recordStateText)))
+			cxostext.PageLogLinePrintFon(sprintf("# manifest state_hash=%s", cxosreplay.ReplayStateHashTextFof(recordStateText)))
 		} else {
 			cxostext.PageLogLinePrintFon(sprintf("# record error: no state hash, %s", recordErrorText))
 		}

@@ -1,4 +1,4 @@
-# manifest cxos_commit=5cf015c tick_hz=60 screen=1024x768 state_hash=6261cb55238a2079 case=unsaved-cat-isolation
+# manifest cxos_commit=5cf015c tick_hz=60 screen=1024x768 state_hash=f7b017c65334e2ac case=unsaved-cat-isolation
 # F3 (PAD) edits readme.txt unsaved -> F1 (TERM) cat readme.txt shows the disk unchanged -> F3 Ctrl+S saves -> F1 (TERM) cat readme.txt shows the saved line
 2 key 257 0
 10 key 292 0

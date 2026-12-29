@@ -1,6 +1,6 @@
-# manifest cxos_commit=5cf015c tick_hz=60 screen=1024x768 state_hash=dbfec215c77dd861 case=coder-tabs-scroll
-# F2 (CODER) opens readme.txt and contexts/ctx-001.txt with the sidebar, readme.txt active; a click on the ctx-001.txt tab
-# switches to it, a drag on the right scrollbar scrolls it to line 15 and the wheel scrolls it to line 21
+# manifest cxos_commit=5cf015c tick_hz=60 screen=1024x768 state_hash=fb05cb83d755fc5e case=coder-tabs-scroll
+# F2 (CODER) opens readme.txt and contexts/ctx-001.txt with the sidebar, clicks the ctx-001.txt tab,
+# drags the scrollbar and scrolls the wheel, then toggles the sidebar with Ctrl+B
 2 key 257 0
 10 key 291 0
 18 move 640 92
@@ -12,4 +12,5 @@
 32 release 0 0
 36 move 560 220
 38 scroll 0 -2
+44 key 66 2
 54 end
