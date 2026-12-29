@@ -1,0 +1,24 @@
+package cxosreplay
+
+// ReplayViewerState holds all state for the pure-CX REPLAY viewer window.
+type ReplayViewerState struct {
+	replayEntryNames []str
+	replaySelectedIndex i32
+	replayFirstEntryIndex i32
+	replayOpenedName str
+	replayManifestText str
+	replayHashText str
+	replayEventTicks [256]i32
+	replayEventKinds [256]str
+	replayEventDetails [256]str
+	replayEventCount i32
+	replayTotalTicks i32
+	replayStepIndex i32
+	replayFirstShownEvent i32
+	replayPlaying bool
+	replayLastAdvanceTick i32
+	replayListFocused bool
+	replayVerifyRequested bool
+	replayVerifyText str
+	replayNoticeText str
+}

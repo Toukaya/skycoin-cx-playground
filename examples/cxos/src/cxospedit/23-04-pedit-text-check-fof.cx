@@ -1,0 +1,121 @@
+package cxospedit
+
+import "cxostext"
+import "sys/string"
+
+// PeditTextCheckFof checks that the braces {}, the parens (), the brackets
+// [] and the double-quoted strings of a text stay balanced. A // comment
+// runs to the end of its line, and \\ in a string guards the next byte.
+func PeditTextCheckFof(fileText str) (checkResult PeditCheckResult) {
+	var textBytes []ui8 = string.BytesOfString(fileText)
+	var fileLines []cxostext.TextLine = cxostext.TextLinesFof(fileText)
+	checkResult.peditLineCount = len(fileLines)
+	var lineIndex i32 = 1
+	var braceDepth i32
+	var braceLineIndex i32
+	var parenDepth i32
+	var parenLineIndex i32
+	var bracketDepth i32
+	var bracketLineIndex i32
+	var insideQuote bool
+	var quoteLineIndex i32
+	var escapeNextByte bool
+	var insideLineComment bool
+	for byteIndex := 0; byteIndex < len(textBytes); byteIndex++ {
+		var characterCode i32 = ui8.i32(textBytes[byteIndex])
+		if characterCode == 10 {
+			lineIndex++
+			insideLineComment = false
+			if insideQuote {
+				checkResult.peditCheckLineIndex = quoteLineIndex
+				checkResult.peditCheckErrorText = sprintf("unterminated quote opened at line %d", quoteLineIndex)
+				return
+			}
+			continue
+		}
+		if insideLineComment {
+			continue
+		}
+		if insideQuote {
+			if escapeNextByte {
+				escapeNextByte = false
+			} else if characterCode == 92 {
+				escapeNextByte = true
+			} else if characterCode == 34 {
+				insideQuote = false
+			}
+			continue
+		}
+		if characterCode == 47 && byteIndex + 1 < len(textBytes) && ui8.i32(textBytes[byteIndex + 1]) == 47 {
+			insideLineComment = true
+			continue
+		}
+		if characterCode == 34 {
+			insideQuote = true
+			quoteLineIndex = lineIndex
+			continue
+		}
+		if characterCode == 123 {
+			braceDepth++
+			braceLineIndex = lineIndex
+			continue
+		}
+		if characterCode == 125 {
+			braceDepth--
+			if braceDepth < 0 {
+				checkResult.peditCheckLineIndex = lineIndex
+				checkResult.peditCheckErrorText = sprintf("unbalanced } at line %d", lineIndex)
+				return
+			}
+			continue
+		}
+		if characterCode == 40 {
+			parenDepth++
+			parenLineIndex = lineIndex
+			continue
+		}
+		if characterCode == 41 {
+			parenDepth--
+			if parenDepth < 0 {
+				checkResult.peditCheckLineIndex = lineIndex
+				checkResult.peditCheckErrorText = sprintf("unbalanced ) at line %d", lineIndex)
+				return
+			}
+			continue
+		}
+		if characterCode == 91 {
+			bracketDepth++
+			bracketLineIndex = lineIndex
+			continue
+		}
+		if characterCode == 93 {
+			bracketDepth--
+			if bracketDepth < 0 {
+				checkResult.peditCheckLineIndex = lineIndex
+				checkResult.peditCheckErrorText = sprintf("unbalanced ] at line %d", lineIndex)
+				return
+			}
+			continue
+		}
+	}
+	if insideQuote {
+		checkResult.peditCheckLineIndex = quoteLineIndex
+		checkResult.peditCheckErrorText = sprintf("unterminated quote opened at line %d", quoteLineIndex)
+		return
+	}
+	if braceDepth > 0 {
+		checkResult.peditCheckLineIndex = braceLineIndex
+		checkResult.peditCheckErrorText = sprintf("unclosed { opened at line %d", braceLineIndex)
+		return
+	}
+	if parenDepth > 0 {
+		checkResult.peditCheckLineIndex = parenLineIndex
+		checkResult.peditCheckErrorText = sprintf("unclosed ( opened at line %d", parenLineIndex)
+		return
+	}
+	if bracketDepth > 0 {
+		checkResult.peditCheckLineIndex = bracketLineIndex
+		checkResult.peditCheckErrorText = sprintf("unclosed [ opened at line %d", bracketLineIndex)
+		return
+	}
+}

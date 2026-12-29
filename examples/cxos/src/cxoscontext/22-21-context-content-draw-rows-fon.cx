@@ -1,0 +1,458 @@
+package cxoscontext
+
+import "cxosrender"
+import "cxoswindow"
+import "sys/string"
+
+// ContextViolTableCountFof returns how many rows are visible on the VIOLATIONS
+// tab under the active violFilterCode.
+func ContextViolTableCountFof(viewerState *ContextViewerState) (count i32) {
+	if viewerState.violFilterCode == ContextViolFilterOpen {
+		count = ContextOpenViolationCountFof(viewerState)
+		return
+	}
+	if viewerState.violFilterCode == ContextViolFilterComments {
+		count = viewerState.commentCount
+		return
+	}
+	if viewerState.violFilterCode == ContextViolFilterTickets {
+		count = viewerState.ticketCount
+		return
+	}
+	count = viewerState.violationCount + viewerState.commentCount + viewerState.ticketCount
+}
+
+// ContextViolRowResolveFof maps a visible row index on the VIOLATIONS tab to
+// its (kindCode, rawIndex) entry.
+func ContextViolRowResolveFof(viewerState *ContextViewerState, rowIdx i32) (kindCode i32, rawIdx i32) {
+	kindCode = -1
+	rawIdx = -1
+	if viewerState.violFilterCode == ContextViolFilterOpen {
+		var seen i32 = 0
+		for i := 0; i < viewerState.violationCount; i++ {
+			if viewerState.violationOpenFlags[i] {
+				if seen == rowIdx {
+					kindCode = ContextInspectKindViolation
+					rawIdx = i
+					return
+				}
+				seen++
+			}
+		}
+		return
+	}
+	if viewerState.violFilterCode == ContextViolFilterComments {
+		if rowIdx >= 0 && rowIdx < viewerState.commentCount {
+			kindCode = ContextInspectKindComment
+			rawIdx = rowIdx
+		}
+		return
+	}
+	if viewerState.violFilterCode == ContextViolFilterTickets {
+		if rowIdx >= 0 && rowIdx < viewerState.ticketCount {
+			kindCode = ContextInspectKindTicket
+			rawIdx = rowIdx
+		}
+		return
+	}
+	if rowIdx < viewerState.violationCount {
+		kindCode = ContextInspectKindViolation
+		rawIdx = rowIdx
+		return
+	}
+	var rem i32 = rowIdx - viewerState.violationCount
+	if rem < viewerState.commentCount {
+		kindCode = ContextInspectKindComment
+		rawIdx = rem
+		return
+	}
+	rem = rem - viewerState.commentCount
+	if rem < viewerState.ticketCount {
+		kindCode = ContextInspectKindTicket
+		rawIdx = rem
+	}
+}
+
+// ContextViolInspectSelectFon selects a VIOLATIONS table row into the inspector.
+func ContextViolInspectSelectFon(viewerState *ContextViewerState, rowIdx i32) {
+	var kindCode i32
+	var rawIdx i32
+	kindCode, rawIdx = ContextViolRowResolveFof(viewerState, rowIdx)
+	if kindCode >= 0 {
+		viewerState.inspectedKindCode = kindCode
+		viewerState.inspectedIndex = rawIdx
+	}
+}
+
+// ContextProjectionLeftDrawFon draws the narrow left snapshot list on PROJECTION.
+func ContextProjectionLeftDrawFon(renderState *cxosrender.RenderState, viewerState *ContextViewerState, splitX i32, botTop i32) {
+	var cols i32 = (splitX - 18) / 12
+	if cols < 10 {
+		cols = 10
+	}
+	cxosrender.RenderColorSetFon(0.45, 0.78, 0.95, 1.0)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, "CONTEXTS", 10, 84, 2)
+	cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 0.7)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 8, 103, splitX - 16, 1)
+	for i := 0; i < viewerState.contextCount; i++ {
+		var rowY i32 = 108 + i * 22
+		if rowY + 20 > botTop {
+			break
+		}
+		var isOpen bool = string.EqualityByByteValue(viewerState.contextIdTexts[i], viewerState.contextOpenedIdText)
+		if isOpen {
+			cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 0.95)
+			cxosrender.RenderRectangleWholePixelsFillFon(renderState, 6, rowY - 1, splitX - 12, 22)
+			cxosrender.RenderColorSetFon(1.0, 0.90, 0.50, 1.0)
+		} else {
+			cxosrender.RenderColorSetFon(0.65, 0.88, 0.98, 1.0)
+		}
+		var line str = sprintf("%s %s", viewerState.contextIdTexts[i], ContextShortLabelFof(viewerState.contextNameTexts[i]))
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(line, cols), 10, rowY + 2, 2)
+	}
+}
+
+// ContextMasterTableDrawFon draws the left table for CONTEXTS, IMPORTS, or
+// VIOLATIONS in kcg-code-explorer column style.
+func ContextMasterTableDrawFon(renderState *cxosrender.RenderState, viewerState *ContextViewerState, splitX i32, botTop i32) {
+	var cols i32 = (splitX - 18) / 12
+	if cols < 16 {
+		cols = 16
+	}
+	var visRows i32 = (botTop - 110) / 22
+	if visRows < 1 {
+		visRows = 1
+	}
+	cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 0.7)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 8, 103, splitX - 16, 1)
+	if viewerState.activeTabCode == ContextTabContexts {
+		cxosrender.RenderColorSetFon(0.45, 0.75, 0.90, 1.0)
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof("ID       PACKAGE       IN  OUT", cols), 10, 84, 2)
+		for i := 0; i < viewerState.contextCount; i++ {
+			var rowY i32 = 108 + i * 22
+			if rowY + 20 > botTop {
+				break
+			}
+			var sel bool = i == viewerState.contextSelectedIndex
+			if sel {
+				cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 0.95)
+				cxosrender.RenderRectangleWholePixelsFillFon(renderState, 6, rowY - 1, splitX - 12, 22)
+				cxosrender.RenderColorSetFon(1.0, 0.90, 0.50, 1.0)
+			} else {
+				cxosrender.RenderColorSetFon(0.68, 0.90, 1.0, 1.0)
+			}
+			var line str = sprintf("%s %s %d   %d", ContextPadRightFof(viewerState.contextIdTexts[i], 8), ContextPadRightFof(ContextShortLabelFof(viewerState.contextNameTexts[i]), 13), viewerState.contextAllInboundCounts[i], viewerState.contextAllOutboundCounts[i])
+			cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(line, cols), 10, rowY + 2, 2)
+		}
+		return
+	}
+	if viewerState.activeTabCode == ContextTabImports {
+		cxosrender.RenderColorSetFon(0.45, 0.75, 0.90, 1.0)
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof("FROM          -> TO            DIR", cols), 10, 84, 2)
+		if viewerState.importRowCount == 0 {
+			cxosrender.RenderColorSetFon(0.50, 0.68, 0.80, 1.0)
+			cxosrender.RenderTextWholePixelsDrawFon(renderState, "no import edges match filter", 10, 112, 2)
+			return
+		}
+		for r := 0; r < visRows; r++ {
+			var idx i32 = viewerState.importFirstShownIndex + r
+			if idx >= viewerState.importRowCount {
+				break
+			}
+			var rowY i32 = 108 + r * 22
+			var sel bool = idx == viewerState.importSelectedIndex
+			if sel {
+				cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 0.95)
+				cxosrender.RenderRectangleWholePixelsFillFon(renderState, 6, rowY - 1, splitX - 12, 22)
+				cxosrender.RenderColorSetFon(1.0, 0.90, 0.50, 1.0)
+			} else if viewerState.importIsInbound[idx] {
+				cxosrender.RenderColorSetFon(0.40, 0.95, 0.78, 1.0)
+			} else {
+				cxosrender.RenderColorSetFon(1.0, 0.82, 0.45, 1.0)
+			}
+			var dirWord str = "OUT"
+			if viewerState.importIsInbound[idx] {
+				dirWord = "IN"
+			}
+			var line str = sprintf("%s -> %s %s", ContextPadRightFof(viewerState.importFromTexts[idx], 13), ContextPadRightFof(viewerState.importToTexts[idx], 13), dirWord)
+			cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(line, cols), 10, rowY + 2, 2)
+		}
+		return
+	}
+	// VIOLATIONS tab
+	cxosrender.RenderColorSetFon(0.45, 0.75, 0.90, 1.0)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof("ID     KIND  CTX     SUMMARY", cols), 10, 84, 2)
+	var total i32 = ContextViolTableCountFof(viewerState)
+	if total == 0 {
+		cxosrender.RenderColorSetFon(0.50, 0.68, 0.80, 1.0)
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, "no items yet (use +CMT/+VIOL/+TKT)", 10, 112, 2)
+		return
+	}
+	for r := 0; r < visRows; r++ {
+		var rowIdx i32 = viewerState.violFirstShownIndex + r
+		if rowIdx >= total {
+			break
+		}
+		var kindCode i32
+		var rawIdx i32
+		kindCode, rawIdx = ContextViolRowResolveFof(viewerState, rowIdx)
+		var rowY i32 = 108 + r * 22
+		if rowIdx == viewerState.violSelectedIndex {
+			cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 0.95)
+			cxosrender.RenderRectangleWholePixelsFillFon(renderState, 6, rowY - 1, splitX - 12, 22)
+			cxosrender.RenderColorSetFon(1.0, 0.90, 0.50, 1.0)
+		} else if kindCode == ContextInspectKindViolation && viewerState.violationOpenFlags[rawIdx] {
+			cxosrender.RenderColorSetFon(1.0, 0.48, 0.52, 1.0)
+		} else if kindCode == ContextInspectKindViolation {
+			cxosrender.RenderColorSetFon(0.45, 0.92, 0.65, 1.0)
+		} else {
+			cxosrender.RenderColorSetFon(0.68, 0.88, 0.98, 1.0)
+		}
+		var rowText str = ""
+		if kindCode == ContextInspectKindViolation {
+			var st str = "DONE"
+			if viewerState.violationOpenFlags[rawIdx] {
+				st = "OPEN"
+			}
+			rowText = sprintf("%s %s %s %s", ContextPadRightFof(viewerState.violationIdTexts[rawIdx], 6), ContextPadRightFof(st, 5), ContextPadRightFof(viewerState.violationContextIds[rawIdx], 7), viewerState.violationSymbolTexts[rawIdx])
+		} else if kindCode == ContextInspectKindComment {
+			rowText = sprintf("C-%s  CMT   %s %s", ContextNumberThreeDigitTextFof(rawIdx + 1), ContextPadRightFof(viewerState.commentContextIds[rawIdx], 7), viewerState.commentTexts[rawIdx])
+		} else if kindCode == ContextInspectKindTicket {
+			rowText = sprintf("%s TKT   %s %s", ContextPadRightFof(viewerState.ticketIdTexts[rawIdx], 6), ContextPadRightFof(viewerState.ticketViolationIds[rawIdx], 7), viewerState.ticketSummaryTexts[rawIdx])
+		}
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(rowText, cols), 10, rowY + 2, 2)
+	}
+}
+
+// ContextInspectorRowDrawFon draws one key / value line in the right inspector.
+func ContextInspectorRowDrawFon(renderState *cxosrender.RenderState, leftX i32, rowY i32, cols i32, keyText str, valText str, highlightVal bool) {
+	cxosrender.RenderColorSetFon(0.48, 0.68, 0.82, 1.0)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, ContextPadRightFof(keyText, 9), leftX, rowY, 2)
+	if highlightVal {
+		cxosrender.RenderColorSetFon(1.0, 0.78, 0.36, 1.0)
+	} else {
+		cxosrender.RenderColorSetFon(0.80, 0.94, 1.0, 1.0)
+	}
+	var valCols i32 = cols - 10
+	if valCols < 6 {
+		valCols = 6
+	}
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(valText, valCols), leftX + 120, rowY, 2)
+}
+
+// ContextInspectorDrawFon draws the kcg-code-explorer right key-value object
+// inspector with explicit action buttons (never auto-jumping left selection).
+func ContextInspectorDrawFon(renderState *cxosrender.RenderState, viewerState *ContextViewerState, leftX i32, w i32, botTop i32) {
+	var cols i32 = (w - leftX - 10) / 12
+	if cols < 14 {
+		cols = 14
+	}
+	cxosrender.RenderColorSetFon(0.45, 0.90, 1.0, 1.0)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, "INSPECTOR", leftX, 84, 2)
+	cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 0.7)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, leftX, 103, w - leftX - 10, 1)
+	var y i32 = 112
+	if viewerState.inspectedKindCode == ContextInspectKindImport && viewerState.inspectedIndex >= 0 && viewerState.inspectedIndex < viewerState.importRowCount {
+		var idx i32 = viewerState.inspectedIndex
+		var srcIdx i32 = viewerState.importSourceCtxIndexes[idx]
+		var tgtIdx i32 = viewerState.importTargetCtxIndexes[idx]
+		var dirText str = "outbound"
+		if viewerState.importIsInbound[idx] {
+			dirText = "inbound"
+		}
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "kind", "import edge", false)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "from", viewerState.importFromTexts[idx], true)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "to", viewerState.importToTexts[idx], true)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "dir", dirText, false)
+		y = y + 24
+		if srcIdx >= 0 && srcIdx < viewerState.contextCount {
+			ContextInspectorRowDrawFon(renderState, leftX, y, cols, "in ctx", viewerState.contextIdTexts[srcIdx], false)
+			y = y + 24
+		}
+		if tgtIdx >= 0 && tgtIdx < viewerState.contextCount {
+			ContextInspectorRowDrawFon(renderState, leftX, y, cols, "target", viewerState.contextIdTexts[tgtIdx], true)
+			y = y + 32
+			if y + 54 < botTop {
+				ContextButtonDrawFon(renderState, leftX, y, 224, 24, sprintf("OPEN %s", viewerState.contextIdTexts[tgtIdx]), false)
+				ContextButtonDrawFon(renderState, leftX, y + 30, 224, 24, sprintf("FILTER %s", viewerState.contextIdTexts[tgtIdx]), false)
+			}
+		} else {
+			ContextInspectorRowDrawFon(renderState, leftX, y, cols, "target", "(external)", false)
+			y = y + 32
+			if y + 26 < botTop {
+				ContextButtonDrawFon(renderState, leftX, y, 224, 24, "LOCATE IN SNAPSHOT", false)
+			}
+		}
+		return
+	}
+	if viewerState.inspectedKindCode == ContextInspectKindViolation && viewerState.inspectedIndex >= 0 && viewerState.inspectedIndex < viewerState.violationCount {
+		var vi i32 = viewerState.inspectedIndex
+		var st str = "closed"
+		if viewerState.violationOpenFlags[vi] {
+			st = "open"
+		}
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "id", viewerState.violationIdTexts[vi], true)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "status", st, viewerState.violationOpenFlags[vi])
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "ctx", viewerState.violationContextIds[vi], false)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "symbol", viewerState.violationSymbolTexts[vi], false)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "rule", viewerState.violationRuleTexts[vi], false)
+		return
+	}
+	if viewerState.inspectedKindCode == ContextInspectKindComment && viewerState.inspectedIndex >= 0 && viewerState.inspectedIndex < viewerState.commentCount {
+		var ci i32 = viewerState.inspectedIndex
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "kind", "comment", false)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "ctx", viewerState.commentContextIds[ci], true)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "text", viewerState.commentTexts[ci], false)
+		return
+	}
+	if viewerState.inspectedKindCode == ContextInspectKindTicket && viewerState.inspectedIndex >= 0 && viewerState.inspectedIndex < viewerState.ticketCount {
+		var ti i32 = viewerState.inspectedIndex
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "id", viewerState.ticketIdTexts[ti], true)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "viol", viewerState.ticketViolationIds[ti], false)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "summary", viewerState.ticketSummaryTexts[ti], false)
+		return
+	}
+	// Default: inspect selected context object
+	var ci2 i32 = viewerState.inspectedIndex
+	if ci2 < 0 || ci2 >= viewerState.contextCount {
+		ci2 = viewerState.contextSelectedIndex
+	}
+	if ci2 >= 0 && ci2 < viewerState.contextCount {
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "id", viewerState.contextIdTexts[ci2], true)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "package", ContextShortLabelFof(viewerState.contextNameTexts[ci2]), false)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "inbound", sprintf("%d packages", viewerState.contextAllInboundCounts[ci2]), false)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "outbound", sprintf("%d packages", viewerState.contextAllOutboundCounts[ci2]), false)
+		y = y + 32
+		if y + 54 < botTop {
+			ContextButtonDrawFon(renderState, leftX, y, 224, 24, "FILTER IMPORTS", false)
+			ContextButtonDrawFon(renderState, leftX, y + 30, 224, 24, "OPEN PROJECTION", false)
+		}
+	}
+}
+
+// ContextBodyVisibleRowsFof returns how many snapshot lines fit in PROJECTION.
+func ContextBodyVisibleRowsFof(windowHeight i32) (rows i32) {
+	rows = (windowHeight - ContextBottomBarHeight - 112) / ContextBodyRowHeight
+	if rows < 1 {
+		rows = 1
+	}
+}
+
+// ContextBodyDrawFon draws the wide-right numbered snapshot text on PROJECTION.
+func ContextBodyDrawFon(renderState *cxosrender.RenderState, viewerState *ContextViewerState, windowDef *cxoswindow.WindowDef, bodyLeft i32) {
+	var bodyColumnCount i32 = (windowDef.windowWidth - bodyLeft - 12) / 12
+	if bodyColumnCount < 12 {
+		bodyColumnCount = 12
+	}
+	var shownRowCount i32 = ContextBodyVisibleRowsFof(windowDef.windowHeight)
+	var headerText str = sprintf("PROJECTION %s (%d/%d)", viewerState.contextOpenedIdText, viewerState.contextFirstShownLineIndex + 1, viewerState.contextBodyLineCount)
+	cxosrender.RenderColorSetFon(0.45, 0.92, 1.0, 1.0)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(headerText, bodyColumnCount), bodyLeft, 84, 2)
+	cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 0.7)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, bodyLeft, 103, windowDef.windowWidth - bodyLeft - 10, 1)
+	for lineIndex := 0; lineIndex < shownRowCount; lineIndex++ {
+		var bodyLineIndex i32 = viewerState.contextFirstShownLineIndex + lineIndex
+		if bodyLineIndex >= viewerState.contextBodyLineCount {
+			break
+		}
+		var rowTop i32 = 108 + lineIndex * ContextBodyRowHeight
+		var rawLine str = viewerState.contextBodyLines[bodyLineIndex]
+		var bodyLineText str = sprintf("%s | %s", ContextNumberThreeDigitTextFof(bodyLineIndex + 1), rawLine)
+		if bodyLineIndex == viewerState.contextHighlightedLineIndex {
+			cxosrender.RenderColorSetFon(0.12, 0.34, 0.52, 0.90)
+			cxosrender.RenderRectangleWholePixelsFillFon(renderState, bodyLeft - 4, rowTop, windowDef.windowWidth - bodyLeft - 6, ContextBodyRowHeight)
+			cxosrender.RenderColorSetFon(1.0, 0.92, 0.52, 1.0)
+		} else if string.EqualityByByteValue(rawLine, "files:") || string.EqualityByByteValue(rawLine, "inbound:") || string.EqualityByByteValue(rawLine, "outbound:") || string.EqualityByByteValue(rawLine, "types:") || string.EqualityByByteValue(rawLine, "functions:") || string.EqualityByByteValue(rawLine, "ui-elements:") {
+			cxosrender.RenderColorSetFon(1.0, 0.86, 0.45, 1.0)
+		} else if ContextTextStartsWithFof(rawLine, "context-") || ContextTextStartsWithFof(rawLine, "snapshot-") {
+			cxosrender.RenderColorSetFon(0.40, 0.95, 0.80, 1.0)
+		} else {
+			cxosrender.RenderColorSetFon(0.68, 0.88, 0.98, 1.0)
+		}
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(bodyLineText, bodyColumnCount), bodyLeft, rowTop + 2, 2)
+	}
+}
+
+// ContextButtonDrawFon draws one clickable DEEPLINE toolbar button at scale 2.
+func ContextButtonDrawFon(renderState *cxosrender.RenderState, x i32, y i32, w i32, h i32, label str, active bool) {
+	if active {
+		cxosrender.RenderColorSetFon(0.10, 0.38, 0.56, 0.96)
+	} else {
+		cxosrender.RenderColorSetFon(0.04, 0.14, 0.24, 0.92)
+	}
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, x, y, w, h)
+	if active {
+		cxosrender.RenderColorSetFon(0.45, 0.95, 1.0, 1.0)
+	} else {
+		cxosrender.RenderColorSetFon(0.18, 0.48, 0.72, 0.9)
+	}
+	cxosrender.RenderRectangleOutlineDrawFon(renderState, i32.f32(x), i32.f32(y), i32.f32(w), i32.f32(h), 1.0)
+	if active {
+		cxosrender.RenderColorSetFon(1.0, 0.95, 0.72, 1.0)
+	} else {
+		cxosrender.RenderColorSetFon(0.65, 0.92, 1.0, 1.0)
+	}
+	var labelX i32 = x + (w - cxosrender.RenderTextWidthFof(label, 2)) / 2
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, label, labelX, y + 3, 2)
+}
+
+// ContextBottomRowDrawFon draws the clickable workflow buttons, counts, and
+// command prompt / status line at the bottom of the window.
+func ContextBottomRowDrawFon(renderState *cxosrender.RenderState, viewerState *ContextViewerState, windowWidth f32, windowHeight f32) {
+	var w i32 = f32.i32(windowWidth)
+	var h i32 = f32.i32(windowHeight)
+	var botTop i32 = h - ContextBottomBarHeight
+	cxosrender.RenderColorSetFon(0.025, 0.075, 0.14, 0.98)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 0, botTop, w, ContextBottomBarHeight)
+	cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 1.0)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 0, botTop, w, 1)
+	var btnY i32 = botTop + 6
+	ContextButtonDrawFon(renderState, 10, btnY, 64, 22, "OPEN", false)
+	ContextButtonDrawFon(renderState, 80, btnY, 86, 22, "< BACK", viewerState.contextBackCount > 0)
+	ContextButtonDrawFon(renderState, 172, btnY, 64, 22, "CMD:", viewerState.promptActive)
+	ContextButtonDrawFon(renderState, 242, btnY, 64, 22, "+CMT", false)
+	ContextButtonDrawFon(renderState, 312, btnY, 76, 22, "+VIOL", false)
+	ContextButtonDrawFon(renderState, 394, btnY, 64, 22, "+TKT", false)
+	ContextButtonDrawFon(renderState, 464, btnY, 76, 22, "CLOSE", false)
+	var countText str = sprintf("C:%d V:%d(%d) T:%d", viewerState.commentCount, viewerState.violationCount, ContextOpenViolationCountFof(viewerState), viewerState.ticketCount)
+	cxosrender.RenderColorSetFon(0.40, 0.92, 1.0, 1.0)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, countText, w - cxosrender.RenderTextWidthFof(countText, 2) - 12, btnY + 3, 2)
+	var statusCols i32 = (w - 24) / 12
+	if statusCols < 16 {
+		statusCols = 16
+	}
+	if viewerState.promptActive {
+		cxosrender.RenderColorSetFon(0.06, 0.28, 0.44, 0.98)
+		cxosrender.RenderRectangleWholePixelsFillFon(renderState, 8, botTop + 34, w - 16, 22)
+		cxosrender.RenderColorSetFon(0.35, 0.95, 0.80, 1.0)
+		cxosrender.RenderRectangleOutlineDrawFon(renderState, 8.0, i32.f32(botTop + 34), i32.f32(w - 16), 22.0, 1.0)
+		cxosrender.RenderColorSetFon(0.45, 1.0, 0.82, 1.0)
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(sprintf("> %s_", viewerState.promptText), statusCols), 14, botTop + 37, 2)
+	} else {
+		cxosrender.RenderColorSetFon(0.60, 0.88, 0.98, 1.0)
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(viewerState.noticeText, statusCols), 10, botTop + 37, 2)
+	}
+}
+
+// ContextOpenViolationCountFof counts the violations that are open.
+func ContextOpenViolationCountFof(viewerState *ContextViewerState) (openCount i32) {
+	for violationIndex := 0; violationIndex < viewerState.violationCount; violationIndex++ {
+		if viewerState.violationOpenFlags[violationIndex] {
+			openCount++
+		}
+	}
+}

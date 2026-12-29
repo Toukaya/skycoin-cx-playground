@@ -11,9 +11,13 @@ func EditorTitleUpdateFon(editorFileDef *EditorFileDef, windowState *cxoswindow.
 	if string.ByteLength(editorFileDef.editorFilePath.filePathText) > 0 {
 		fileName = sprintf("~/%s", editorFileDef.editorFilePath.filePathText)
 	}
-	var titleText str = sprintf("EDITOR // %s", fileName)
+	var appLabel str = windowDef.windowTitle.windowTaskBarText
+	if string.ByteLength(appLabel) == 0 {
+		appLabel = "EDITOR"
+	}
+	var titleText str = sprintf("%s // %s", appLabel, fileName)
 	if editorFileDef.editorUnsaved {
-		titleText = sprintf("EDITOR // * %s", fileName)
+		titleText = sprintf("%s // * %s", appLabel, fileName)
 	}
 	if !string.EqualityByByteValue(windowDef.windowTitle.windowTitleText, titleText) {
 		windowDef.windowTitle.windowTitleText = titleText

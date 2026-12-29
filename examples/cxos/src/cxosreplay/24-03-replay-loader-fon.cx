@@ -1,0 +1,148 @@
+package cxosreplay
+
+import "cxostext"
+import "sys/string"
+
+// ReplayHexWordTextFof formats one 32-bit unsigned integer as 8 lowercase hex digits.
+func ReplayHexWordTextFof(val ui32) (hexText str) {
+	var digits str = "0123456789abcdef"
+	hexText = ""
+	for shift := 28; shift >= 0; shift = shift - 4 {
+		var nibble i32 = ui32.i32((val >> i32.ui32(shift)) & 15U)
+		hexText = sprintf("%s%s", hexText, string.SubstringByByteRange(digits, nibble, nibble + 1))
+	}
+}
+
+// ReplayHashTextFof computes a deterministic 64-bit FNV-1a hex fingerprint of
+// traceText in pure CX (zero randomness, identical across machines and runs).
+func ReplayHashTextFof(traceText str) (hashText str) {
+	var bytes []ui8 = string.BytesOfString(traceText)
+	var h1 ui32 = 2166136261U
+	var h2 ui32 = 33554467U
+	for i := 0; i < len(bytes); i++ {
+		var b ui32 = ui8.ui32(bytes[i])
+		h1 = (h1 ^ b) * 16777619U
+		h2 = (h2 ^ (b + ui32.add(i32.ui32(i), 1U))) * 2246822519U
+	}
+	hashText = sprintf("%s%s", ReplayHexWordTextFof(h1), ReplayHexWordTextFof(h2))
+}
+
+// ReplayFolderRefreshFon loads the sorted list of .rec files from ~/replays.
+func ReplayFolderRefreshFon(replayState *ReplayViewerState) {
+	var folderResult cxostext.FileResult = cxostext.FileFolderListFof(cxostext.FilePath{filePathText: "replays"})
+	if folderResult.fileErrorCode != cxostext.FileErrorCodeNone {
+		replayState.replayEntryNames = []str{}
+		replayState.replayNoticeText = "replays/ folder empty or missing"
+		return
+	}
+	var lines []cxostext.TextLine = cxostext.TextLinesFof(folderResult.fileText)
+	var names []str
+	for i := 0; i < len(lines); i++ {
+		var name str = lines[i].textLineText
+		if string.ByteLength(name) > 0 && cxostext.TextEndsWithFof(name, ".rec") {
+			names = append(names, name)
+		}
+	}
+	replayState.replayEntryNames = names
+	if replayState.replaySelectedIndex >= len(names) {
+		replayState.replaySelectedIndex = len(names) - 1
+	}
+	if replayState.replaySelectedIndex < 0 {
+		replayState.replaySelectedIndex = 0
+	}
+}
+
+// ReplayTraceParseIntoFon parses recording text into ReplayViewerState events
+// and manifest lines. Returns event count and last tick.
+func ReplayTraceParseIntoFon(replayState *ReplayViewerState, rawText str) (parsedCount i32, lastTick i32) {
+	replayState.replayManifestText = sprintf("cxos_commit=%s tick_hz=60", cxostext.CxosBuildCommitHash)
+	replayState.replayEventCount = 0
+	replayState.replayTotalTicks = 0
+	var lines []cxostext.TextLine = cxostext.TextLinesFof(rawText)
+	for i := 0; i < len(lines); i++ {
+		var line str = string.TrimSurroundingWhitespace(lines[i].textLineText)
+		if string.ByteLength(line) == 0 {
+			continue
+		}
+		if string.ByteIndexOfFirstSubstring(line, "# manifest ") == 0 {
+			replayState.replayManifestText = string.SubstringByByteRange(line, 11, string.ByteLength(line))
+			continue
+		}
+		if string.ByteIndexOfFirstSubstring(line, "#") == 0 {
+			continue
+		}
+		var firstSpace i32 = string.ByteIndexOfFirstSubstring(line, " ")
+		if firstSpace <= 0 {
+			continue
+		}
+		var tickWord str = string.SubstringByByteRange(line, 0, firstSpace)
+		var tickVal i32
+		var tickOk bool
+		tickVal, tickOk = cxostext.DecimalNumberFof(tickWord)
+		if !tickOk {
+			continue
+		}
+		var rest str = string.TrimSurroundingWhitespace(string.SubstringByByteRange(line, firstSpace + 1, string.ByteLength(line)))
+		var kind str = rest
+		var detail str = ""
+		var secondSpace i32 = string.ByteIndexOfFirstSubstring(rest, " ")
+		if secondSpace > 0 {
+			kind = string.SubstringByByteRange(rest, 0, secondSpace)
+			detail = string.TrimSurroundingWhitespace(string.SubstringByByteRange(rest, secondSpace + 1, string.ByteLength(rest)))
+		}
+		if replayState.replayEventCount < ReplayEventCap {
+			var idx i32 = replayState.replayEventCount
+			replayState.replayEventTicks[idx] = tickVal
+			replayState.replayEventKinds[idx] = kind
+			replayState.replayEventDetails[idx] = detail
+			replayState.replayEventCount++
+		}
+		if tickVal > lastTick {
+			lastTick = tickVal
+		}
+	}
+	parsedCount = replayState.replayEventCount
+	replayState.replayTotalTicks = lastTick
+}
+
+// ReplayTraceLoadFon reads ~/replays/<name>, parses events, and computes hash.
+func ReplayTraceLoadFon(replayState *ReplayViewerState, fileName str) {
+	var filePath cxostext.FilePath = cxostext.FilePath{filePathText: sprintf("replays/%s", fileName)}
+	var readResult cxostext.FileResult = cxostext.FileReadFof(filePath)
+	if readResult.fileErrorCode != cxostext.FileErrorCodeNone {
+		replayState.replayNoticeText = readResult.fileErrorText
+		return
+	}
+	replayState.replayOpenedName = fileName
+	replayState.replayHashText = ReplayHashTextFof(readResult.fileText)
+	var count i32
+	var ticks i32
+	count, ticks = ReplayTraceParseIntoFon(replayState, readResult.fileText)
+	replayState.replayStepIndex = 0
+	replayState.replayFirstShownEvent = 0
+	replayState.replayPlaying = false
+	replayState.replayVerifyText = ""
+	replayState.replayNoticeText = sprintf("loaded %s (%d events, %d ticks)", fileName, count, ticks)
+}
+
+// ReplayTraceVerifyTwoPassFon requests a genuine two-pass headless CX OS
+// engine replay from main (CxosReplayVerifyTwoPassRunFon), comparing the full
+// observable state snapshots of both independent runs byte-for-byte.
+func ReplayTraceVerifyTwoPassFon(replayState *ReplayViewerState) {
+	if string.ByteLength(replayState.replayOpenedName) == 0 {
+		replayState.replayVerifyText = "no trace loaded"
+		replayState.replayNoticeText = replayState.replayVerifyText
+		return
+	}
+	replayState.replayVerifyRequested = true
+	replayState.replayNoticeText = "running 2x headless CXOS replay..."
+}
+
+// ReplayViewerSystemInitFon populates ~/replays and opens the first trace.
+func ReplayViewerSystemInitFon(replayState *ReplayViewerState) {
+	replayState.replayListFocused = true
+	ReplayFolderRefreshFon(replayState)
+	if len(replayState.replayEntryNames) > 0 {
+		ReplayTraceLoadFon(replayState, replayState.replayEntryNames[0])
+	}
+}

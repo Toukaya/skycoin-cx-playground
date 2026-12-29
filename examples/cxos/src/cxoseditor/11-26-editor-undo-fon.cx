@@ -1,0 +1,29 @@
+package cxoseditor
+
+// EditorUndoFon restores the newest snapshot and keeps the state it replaces
+// for a redo.
+func EditorUndoFon(editorFileDef *EditorFileDef) {
+	if editorFileDef.editorUndoCount == 0 {
+		editorFileDef.editorNoticeText = "nothing to undo"
+		return
+	}
+	if editorFileDef.editorRedoCount == EditorUndoDepthMax {
+		for snapshotIndex := 1; snapshotIndex < EditorUndoDepthMax; snapshotIndex++ {
+			editorFileDef.editorRedoDefs[snapshotIndex - 1] = editorFileDef.editorRedoDefs[snapshotIndex]
+		}
+		editorFileDef.editorRedoCount--
+	}
+	editorFileDef.editorRedoDefs[editorFileDef.editorRedoCount] = EditorUndoDef{
+		editorUndoLines: EditorLinesCopyFof(editorFileDef.editorLines),
+		editorUndoLineIndex: editorFileDef.editorCursorLineIndex,
+		editorUndoColumn: editorFileDef.editorCursorColumn,
+	}
+	editorFileDef.editorRedoCount++
+	var snapshot EditorUndoDef = editorFileDef.editorUndoDefs[editorFileDef.editorUndoCount - 1]
+	editorFileDef.editorUndoCount--
+	editorFileDef.editorLines = EditorLinesCopyFof(snapshot.editorUndoLines)
+	editorFileDef.editorCursorLineIndex = snapshot.editorUndoLineIndex
+	editorFileDef.editorCursorColumn = snapshot.editorUndoColumn
+	editorFileDef.editorSelectActive = false
+	editorFileDef.editorNoticeText = "undone"
+}

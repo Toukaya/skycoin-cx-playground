@@ -26,6 +26,9 @@ func EditorFileLoadFon(editorFileDef *EditorFileDef, windowState *cxoswindow.Win
 	editorFileDef.editorFirstLineIndex = 0
 	editorFileDef.editorFirstColumn = 0
 	editorFileDef.editorUnsaved = false
+	editorFileDef.editorSelectActive = false
+	editorFileDef.editorUndoCount = 0
+	editorFileDef.editorRedoCount = 0
 	editorFileDef.editorNoticeText = sprintf("lines %d", len(editorFileDef.editorLines))
 	cxostext.PageLogLinePrintFon(sprintf("editor open ~/%s", filePath.filePathText))
 }

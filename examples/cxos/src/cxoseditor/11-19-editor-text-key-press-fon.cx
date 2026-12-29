@@ -3,7 +3,8 @@ package cxoseditor
 import "cxostext"
 import "sys/string"
 
-// EditorTextKeyPressFon changes the text at the cursor.
+// EditorTextKeyPressFon changes the text at the cursor. It takes a snapshot
+// first, so Ctrl+Z brings the text back.
 func EditorTextKeyPressFon(editorFileDef *EditorFileDef, keyCode i32, modifierKeyBits i32) {
 	var lineIndex i32 = editorFileDef.editorCursorLineIndex
 	var lineText str = editorFileDef.editorLines[lineIndex].textLineText
@@ -11,10 +12,27 @@ func EditorTextKeyPressFon(editorFileDef *EditorFileDef, keyCode i32, modifierKe
 	var beforeText str = string.SubstringByByteRange(lineText, 0, editorFileDef.editorCursorColumn)
 	var afterText str = string.SubstringByByteRange(lineText, editorFileDef.editorCursorColumn, lineLength)
 	if keyCode == cxostext.KeyCodeEnter {
-		EditorLineReplaceFon(editorFileDef, lineIndex, 1, []cxostext.TextLine{cxostext.TextLine{textLineText: beforeText}, cxostext.TextLine{textLineText: afterText}})
+		EditorSnapshotPushFon(editorFileDef)
+		if editorFileDef.editorSelectActive {
+			EditorSelectionRemoveFon(editorFileDef)
+			lineText = editorFileDef.editorLines[editorFileDef.editorCursorLineIndex].textLineText
+			lineIndex = editorFileDef.editorCursorLineIndex
+			lineLength = string.ByteLength(lineText)
+			beforeText = string.SubstringByByteRange(lineText, 0, editorFileDef.editorCursorColumn)
+			afterText = string.SubstringByByteRange(lineText, editorFileDef.editorCursorColumn, lineLength)
+		}
+		// The new line keeps the leading spaces of the line it splits.
+		var indentCount i32 = EditorLeadingSpaceCountFof(beforeText)
+		var indentText str = string.SubstringByByteRange(beforeText, 0, indentCount)
+		EditorLineReplaceFon(editorFileDef, lineIndex, 1, []cxostext.TextLine{cxostext.TextLine{textLineText: beforeText}, cxostext.TextLine{textLineText: sprintf("%s%s", indentText, afterText)}})
 		editorFileDef.editorCursorLineIndex++
-		editorFileDef.editorCursorColumn = 0
+		editorFileDef.editorCursorColumn = indentCount
 	} else if keyCode == cxostext.KeyCodeBackspace {
+		EditorSnapshotPushFon(editorFileDef)
+		if editorFileDef.editorSelectActive {
+			EditorSelectionRemoveFon(editorFileDef)
+			return
+		}
 		if editorFileDef.editorCursorColumn > 0 {
 			var shorterText str = string.SubstringByByteRange(beforeText, 0, editorFileDef.editorCursorColumn - 1)
 			EditorLineReplaceFon(editorFileDef, lineIndex, 1, []cxostext.TextLine{cxostext.TextLine{textLineText: sprintf("%s%s", shorterText, afterText)}})
@@ -26,6 +44,11 @@ func EditorTextKeyPressFon(editorFileDef *EditorFileDef, keyCode i32, modifierKe
 			editorFileDef.editorCursorColumn = string.ByteLength(previousText)
 		}
 	} else if keyCode == cxostext.KeyCodeDelete {
+		EditorSnapshotPushFon(editorFileDef)
+		if editorFileDef.editorSelectActive {
+			EditorSelectionRemoveFon(editorFileDef)
+			return
+		}
 		if editorFileDef.editorCursorColumn < lineLength {
 			var restText str = string.SubstringByByteRange(afterText, 1, string.ByteLength(afterText))
 			EditorLineReplaceFon(editorFileDef, lineIndex, 1, []cxostext.TextLine{cxostext.TextLine{textLineText: sprintf("%s%s", beforeText, restText)}})
@@ -33,9 +56,32 @@ func EditorTextKeyPressFon(editorFileDef *EditorFileDef, keyCode i32, modifierKe
 			var nextText str = editorFileDef.editorLines[lineIndex + 1].textLineText
 			EditorLineReplaceFon(editorFileDef, lineIndex, 2, []cxostext.TextLine{cxostext.TextLine{textLineText: sprintf("%s%s", lineText, nextText)}})
 		}
+	} else if keyCode == cxostext.KeyCodeTab {
+		EditorSnapshotPushFon(editorFileDef)
+		if modifierKeyBits & cxostext.ModifierKeyBitShift == cxostext.ModifierKeyBitShift {
+			// Shift+Tab takes up to 2 leading spaces of the line away.
+			var indentCount i32 = EditorLeadingSpaceCountFof(lineText)
+			if indentCount > 2 {
+				indentCount = 2
+			}
+			var restText str = string.SubstringByByteRange(lineText, indentCount, lineLength)
+			EditorLineReplaceFon(editorFileDef, lineIndex, 1, []cxostext.TextLine{cxostext.TextLine{textLineText: restText}})
+			return
+		}
+		EditorLineReplaceFon(editorFileDef, lineIndex, 1, []cxostext.TextLine{cxostext.TextLine{textLineText: sprintf("%s  %s", beforeText, afterText)}})
+		editorFileDef.editorCursorColumn = editorFileDef.editorCursorColumn + 2
 	} else {
 		var characterCode i32 = cxostext.KeyCharacterFof(keyCode, modifierKeyBits)
 		if characterCode > 0 {
+			EditorSnapshotPushFon(editorFileDef)
+			if editorFileDef.editorSelectActive {
+				EditorSelectionRemoveFon(editorFileDef)
+				lineText = editorFileDef.editorLines[editorFileDef.editorCursorLineIndex].textLineText
+				lineIndex = editorFileDef.editorCursorLineIndex
+				lineLength = string.ByteLength(lineText)
+				beforeText = string.SubstringByByteRange(lineText, 0, editorFileDef.editorCursorColumn)
+				afterText = string.SubstringByByteRange(lineText, editorFileDef.editorCursorColumn, lineLength)
+			}
 			EditorLineReplaceFon(editorFileDef, lineIndex, 1, []cxostext.TextLine{cxostext.TextLine{textLineText: sprintf("%s%s%s", beforeText, cxostext.CharacterStringFof(characterCode), afterText)}})
 			editorFileDef.editorCursorColumn++
 		}

@@ -1,0 +1,213 @@
+package cxoscontext
+
+import "cxostext"
+import "cxoswindow"
+
+// ContextViewerKeyPressFon gives one key to the kcg-code-explorer style
+// CONTEXT viewer. Digits 1-4 switch tabs when the prompt is closed.
+func ContextViewerKeyPressFon(viewerState *ContextViewerState, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, keyCode i32, modifierKeyBits i32) {
+	cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+	if viewerState.promptActive {
+		ContextPromptKeyPressFon(viewerState, keyCode, modifierKeyBits)
+		return
+	}
+	var shiftPressed bool = modifierKeyBits & cxostext.ModifierKeyBitShift == cxostext.ModifierKeyBitShift
+	var controlPressed bool = modifierKeyBits & cxostext.ModifierKeyBitControl == cxostext.ModifierKeyBitControl
+	var superPressed bool = modifierKeyBits & cxostext.ModifierKeyBitSuper == cxostext.ModifierKeyBitSuper
+	if controlPressed || superPressed {
+		if keyCode == ContextKeyCodeLetterP {
+			ContextPromptOpenFon(viewerState)
+		}
+		return
+	}
+	if (shiftPressed && keyCode == ContextKeyCodeSemicolon) || (!shiftPressed && keyCode == 47) {
+		ContextPromptOpenFon(viewerState)
+		return
+	}
+	// Digits 1..4 switch tabs directly (GLFW 49..52)
+	if !shiftPressed && keyCode == 49 {
+		viewerState.activeTabCode = ContextTabContexts
+		viewerState.relationFocused = true
+		viewerState.noticeText = "tab: CONTEXTS"
+		return
+	}
+	if !shiftPressed && keyCode == 50 {
+		viewerState.activeTabCode = ContextTabImports
+		viewerState.relationFocused = true
+		ContextImportRowsBuildFon(viewerState)
+		viewerState.noticeText = "tab: IMPORTS (click chips to filter direction/context)"
+		return
+	}
+	if !shiftPressed && keyCode == 51 {
+		viewerState.activeTabCode = ContextTabViolations
+		viewerState.relationFocused = true
+		viewerState.noticeText = "tab: VIOLATIONS"
+		return
+	}
+	if !shiftPressed && keyCode == 52 {
+		viewerState.activeTabCode = ContextTabProjection
+		viewerState.relationFocused = false
+		viewerState.noticeText = "tab: PROJECTION"
+		return
+	}
+	if viewerState.activeTabCode == ContextTabProjection && !viewerState.relationFocused {
+		ContextBodyKeyPressFon(viewerState, keyCode)
+		return
+	}
+	ContextRelationKeyPressFon(viewerState, keyCode)
+}
+
+// ContextPromptOpenFon opens the bottom command prompt.
+func ContextPromptOpenFon(viewerState *ContextViewerState) {
+	viewerState.promptActive = true
+	viewerState.promptText = ""
+	viewerState.noticeText = "type command (open / comment / add violation / add ticket / close / ui), Enter runs, Esc closes"
+}
+
+// ContextPromptOpenPrefillFon opens the bottom command prompt with a starting
+// command prefix so toolbar buttons can guide quick edits.
+func ContextPromptOpenPrefillFon(viewerState *ContextViewerState, prefixText str, hintText str) {
+	viewerState.promptActive = true
+	viewerState.promptText = prefixText
+	viewerState.noticeText = hintText
+}
+
+// ContextRelationKeyPressFon handles keyboard navigation on the active tab.
+func ContextRelationKeyPressFon(viewerState *ContextViewerState, keyCode i32) {
+	if keyCode == cxostext.KeyCodeArrowLeft || keyCode == cxostext.KeyCodeBackspace {
+		ContextViewerBackFon(viewerState)
+		return
+	}
+	if keyCode == cxostext.KeyCodeTab {
+		if viewerState.activeTabCode == ContextTabProjection {
+			viewerState.relationFocused = !viewerState.relationFocused
+		} else {
+			viewerState.activeTabCode = (viewerState.activeTabCode + 1) % 4
+			if viewerState.activeTabCode == ContextTabImports {
+				ContextImportRowsBuildFon(viewerState)
+			}
+		}
+		return
+	}
+	if viewerState.activeTabCode == ContextTabImports {
+		if keyCode == cxostext.KeyCodeArrowUp && viewerState.importSelectedIndex > 0 {
+			viewerState.importSelectedIndex--
+			viewerState.inspectedKindCode = ContextInspectKindImport
+			viewerState.inspectedIndex = viewerState.importSelectedIndex
+		} else if keyCode == cxostext.KeyCodeArrowDown && viewerState.importSelectedIndex + 1 < viewerState.importRowCount {
+			viewerState.importSelectedIndex++
+			viewerState.inspectedKindCode = ContextInspectKindImport
+			viewerState.inspectedIndex = viewerState.importSelectedIndex
+		} else if keyCode == cxostext.KeyCodeEnter {
+			ContextImportRowActivateFon(viewerState, viewerState.importSelectedIndex)
+		}
+		if viewerState.importFirstShownIndex > viewerState.importSelectedIndex {
+			viewerState.importFirstShownIndex = viewerState.importSelectedIndex
+		}
+		return
+	}
+	if viewerState.activeTabCode == ContextTabViolations {
+		var totalRows i32 = ContextViolTableCountFof(viewerState)
+		if keyCode == cxostext.KeyCodeArrowUp && viewerState.violSelectedIndex > 0 {
+			viewerState.violSelectedIndex--
+			ContextViolInspectSelectFon(viewerState, viewerState.violSelectedIndex)
+		} else if keyCode == cxostext.KeyCodeArrowDown && viewerState.violSelectedIndex + 1 < totalRows {
+			viewerState.violSelectedIndex++
+			ContextViolInspectSelectFon(viewerState, viewerState.violSelectedIndex)
+		}
+		return
+	}
+	// CONTEXTS tab or left list of PROJECTION tab
+	if keyCode == cxostext.KeyCodeArrowUp && viewerState.contextSelectedIndex > 0 {
+		viewerState.contextSelectedIndex--
+		viewerState.inspectedKindCode = ContextInspectKindContext
+		viewerState.inspectedIndex = viewerState.contextSelectedIndex
+		if viewerState.activeTabCode == ContextTabProjection {
+			ContextViewerOpenFon(viewerState, viewerState.contextIdTexts[viewerState.contextSelectedIndex])
+		}
+	} else if keyCode == cxostext.KeyCodeArrowDown && viewerState.contextSelectedIndex + 1 < viewerState.contextCount {
+		viewerState.contextSelectedIndex++
+		viewerState.inspectedKindCode = ContextInspectKindContext
+		viewerState.inspectedIndex = viewerState.contextSelectedIndex
+		if viewerState.activeTabCode == ContextTabProjection {
+			ContextViewerOpenFon(viewerState, viewerState.contextIdTexts[viewerState.contextSelectedIndex])
+		}
+	} else if keyCode == cxostext.KeyCodeEnter {
+		ContextRelationRowEnterFon(viewerState)
+	}
+}
+
+// ContextImportRowActivateFon opens the linked target snapshot in PROJECTION
+// when indexed, or locates the dependency line inside the source snapshot.
+func ContextImportRowActivateFon(viewerState *ContextViewerState, importRowIndex i32) {
+	if importRowIndex < 0 || importRowIndex >= viewerState.importRowCount {
+		return
+	}
+	var targetCtxIdx i32 = viewerState.importTargetCtxIndexes[importRowIndex]
+	if targetCtxIdx >= 0 && targetCtxIdx < viewerState.contextCount {
+		ContextViewerOpenFon(viewerState, viewerState.contextIdTexts[targetCtxIdx])
+		viewerState.activeTabCode = ContextTabProjection
+		viewerState.relationFocused = false
+		return
+	}
+	var srcCtxIdx i32 = viewerState.importSourceCtxIndexes[importRowIndex]
+	ContextJumpToRefLineFon(viewerState, srcCtxIdx, viewerState.importRawTargets[importRowIndex])
+	viewerState.activeTabCode = ContextTabProjection
+	viewerState.relationFocused = false
+}
+
+// ContextRelationRowEnterFon opens the selected item in PROJECTION.
+func ContextRelationRowEnterFon(viewerState *ContextViewerState) {
+	if viewerState.activeTabCode == ContextTabImports {
+		ContextImportRowActivateFon(viewerState, viewerState.importSelectedIndex)
+		return
+	}
+	if viewerState.contextSelectedIndex >= 0 && viewerState.contextSelectedIndex < viewerState.contextCount {
+		ContextViewerOpenFon(viewerState, viewerState.contextIdTexts[viewerState.contextSelectedIndex])
+		viewerState.activeTabCode = ContextTabProjection
+		viewerState.relationFocused = false
+	}
+}
+
+// ContextBodyKeyPressFon scrolls the snapshot lines while the body holds focus.
+func ContextBodyKeyPressFon(viewerState *ContextViewerState, keyCode i32) {
+	if keyCode == cxostext.KeyCodeArrowUp {
+		ContextBodyScrollFon(viewerState, -1)
+	} else if keyCode == cxostext.KeyCodeArrowDown {
+		ContextBodyScrollFon(viewerState, 1)
+	} else if keyCode == cxostext.KeyCodePageUp {
+		ContextBodyScrollFon(viewerState, -ContextShownRowCount)
+	} else if keyCode == cxostext.KeyCodePageDown {
+		ContextBodyScrollFon(viewerState, ContextShownRowCount)
+	} else if keyCode == cxostext.KeyCodeHome {
+		viewerState.contextFirstShownLineIndex = 0
+	} else if keyCode == cxostext.KeyCodeEnd {
+		viewerState.contextFirstShownLineIndex = viewerState.contextBodyLineCount
+		ContextBodyScrollClampFon(viewerState)
+	} else if keyCode == cxostext.KeyCodeTab {
+		viewerState.relationFocused = true
+		viewerState.noticeText = "focus moved to context list"
+	} else if keyCode == cxostext.KeyCodeArrowLeft || keyCode == cxostext.KeyCodeBackspace {
+		ContextViewerBackFon(viewerState)
+	}
+}
+
+// ContextBodyScrollFon scrolls the snapshot lines by lineCount lines.
+func ContextBodyScrollFon(viewerState *ContextViewerState, lineCount i32) {
+	viewerState.contextFirstShownLineIndex = viewerState.contextFirstShownLineIndex + lineCount
+	ContextBodyScrollClampFon(viewerState)
+}
+
+// ContextBodyScrollClampFon keeps the body scroll inside the snapshot lines.
+func ContextBodyScrollClampFon(viewerState *ContextViewerState) {
+	var highestFirstIndex i32 = viewerState.contextBodyLineCount - ContextShownRowCount
+	if highestFirstIndex < 0 {
+		highestFirstIndex = 0
+	}
+	if viewerState.contextFirstShownLineIndex < 0 {
+		viewerState.contextFirstShownLineIndex = 0
+	}
+	if viewerState.contextFirstShownLineIndex > highestFirstIndex {
+		viewerState.contextFirstShownLineIndex = highestFirstIndex
+	}
+}

@@ -3,5 +3,8 @@ package cxoseditor
 import "cxoswindow"
 
 func EditorRowCountFof(windowDef *cxoswindow.WindowDef) (rowCount i32) {
-	rowCount = (windowDef.windowHeight - EditorTextTop - EditorStatusHeight - 6) / EditorRowHeight
+	rowCount = (windowDef.windowHeight - EditorTextTopFof(windowDef) - EditorStatusHeight - 6) / EditorRowHeight
+	if rowCount < 1 {
+		rowCount = 1
+	}
 }

@@ -13,6 +13,10 @@ const (
 	AppIndexSkychat
 	AppIndexAgent
 	AppIndexEditor
+	AppIndexContext
+	AppIndexSublime
+	AppIndexNano
+	AppIndexReplay
 	AppIndexSketch
 	AppIndexThisMachine
 	AppCount

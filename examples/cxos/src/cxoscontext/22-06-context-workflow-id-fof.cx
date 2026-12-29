@@ -1,0 +1,30 @@
+package cxoscontext
+
+import "sys/string"
+
+// ContextWorkflowIdTextFof builds an id such as V-001 or T-002.
+func ContextWorkflowIdTextFof(kindLetterText str, number i32) (idText str) {
+	idText = sprintf("%s-%s", kindLetterText, ContextNumberThreeDigitTextFof(number))
+}
+
+// ContextViolationIndexByIdFof finds the violation with the id, or -1.
+func ContextViolationIndexByIdFof(viewerState *ContextViewerState, idText str) (violationIndex i32) {
+	violationIndex = -1
+	for violationIndexCandidate := 0; violationIndexCandidate < viewerState.violationCount; violationIndexCandidate++ {
+		if string.EqualityByByteValue(viewerState.violationIdTexts[violationIndexCandidate], idText) {
+			violationIndex = violationIndexCandidate
+			return
+		}
+	}
+}
+
+// ContextTicketIndexByIdFof finds the ticket with the id, or -1.
+func ContextTicketIndexByIdFof(viewerState *ContextViewerState, idText str) (ticketIndex i32) {
+	ticketIndex = -1
+	for ticketIndexCandidate := 0; ticketIndexCandidate < viewerState.ticketCount; ticketIndexCandidate++ {
+		if string.EqualityByByteValue(viewerState.ticketIdTexts[ticketIndexCandidate], idText) {
+			ticketIndex = ticketIndexCandidate
+			return
+		}
+	}
+}

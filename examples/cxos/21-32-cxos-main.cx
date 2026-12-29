@@ -18,7 +18,16 @@ func main() {
 	var cxosState *CxosState = &CxosStateGlobal
 	var screenWidth i32 = CommandLineArgumentNumberFof(0, 1024)
 	var screenHeight i32 = CommandLineArgumentNumberFof(1, 768)
+	// ++aimode starts in the AI fullscreen mode: as the fourth argument of a
+	// replay, ++1024 ++768 ++replay ++file.rec ++aimode, or as the mode word of
+	// the GUI, ++1024 ++768 ++aimode.
+	var aiModeText str = CommandLineArgumentTextFof(2)
+	if string.EqualityByByteValue(aiModeText, "replay") {
+		aiModeText = CommandLineArgumentTextFof(4)
+	}
+	var aiMode bool = string.EqualityByByteValue(aiModeText, "aimode")
 	CxosSystemsInitFon(cxosState, screenWidth, screenHeight)
+	cxosState.windowState.windowAiMode = aiMode
 	var modeText str = CommandLineArgumentTextFof(2)
 	if string.EqualityByByteValue(modeText, "replay") {
 		cxosState.frameWorkMilliseconds = 1.0
@@ -48,6 +57,7 @@ func main() {
 	glfw.SetKeyCallback(glfwWindowIdentifier, InputKeyEventReceiveFon)
 	glfw.SetMouseButtonCallback(glfwWindowIdentifier, InputMouseButtonEventReceiveFon)
 	glfw.SetCursorPosCallback(glfwWindowIdentifier, InputMousePositionEventReceiveFon)
+	glfw.SetScrollCallback(glfwWindowIdentifier, InputMouseScrollEventReceiveFon)
 	cxosState.tickTimeSeconds = glfw.GetTime()
 	cxosState.bootScreenState.bootScreenStartSeconds = cxosState.tickTimeSeconds
 	cxosState.inputState.inputRecordingStartSeconds = cxosState.tickTimeSeconds

@@ -1,0 +1,10 @@
+package cxosreplay
+
+// Layout and fixed-capacity constants for the pure-CX REPLAY viewer app.
+const ReplayLeftPaneWidth = 228
+const ReplayRowHeight = 18
+const ReplayHeaderTop = 31
+const ReplayListTop = 58
+const ReplayBottomBarHeight = 56
+const ReplayEventCap = 256
+const ReplayPlayStepTicks = 12

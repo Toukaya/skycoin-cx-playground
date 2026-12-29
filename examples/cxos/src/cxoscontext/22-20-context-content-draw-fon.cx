@@ -1,0 +1,167 @@
+package cxoscontext
+
+import "cxosrender"
+import "cxoswindow"
+import "sys/string"
+
+// ContextPadRightFof pads text on the right with ASCII spaces to width chars.
+func ContextPadRightFof(text str, width i32) (padded str) {
+	padded = cxosrender.RenderTextCutToColumnsFof(text, width)
+	for string.ByteLength(padded) < width {
+		padded = sprintf("%s ", padded)
+	}
+}
+
+// ContextSplitXFof returns the vertical split X coordinate: narrow left list on
+// PROJECTION (ExplorerPage.go wide-right) and 58/42 master-detail on other tabs.
+func ContextSplitXFof(viewerState *ContextViewerState, windowWidth i32) (splitX i32) {
+	if viewerState.activeTabCode == ContextTabProjection {
+		splitX = 248
+		return
+	}
+	splitX = (windowWidth * 58) / 100
+	if splitX < 360 {
+		splitX = 360
+	}
+}
+
+// ContextTabButtonDrawFon draws one flat top tab with active underline.
+func ContextTabButtonDrawFon(renderState *cxosrender.RenderState, x i32, y i32, w i32, label str, active bool) {
+	if active {
+		cxosrender.RenderColorSetFon(0.06, 0.22, 0.36, 0.95)
+		cxosrender.RenderRectangleWholePixelsFillFon(renderState, x, y, w, 22)
+		cxosrender.RenderColorSetFon(0.35, 0.92, 1.0, 1.0)
+		cxosrender.RenderRectangleWholePixelsFillFon(renderState, x, y + 20, w, 2)
+		cxosrender.RenderColorSetFon(0.45, 0.95, 1.0, 1.0)
+	} else {
+		cxosrender.RenderColorSetFon(0.50, 0.72, 0.86, 1.0)
+	}
+	var lx i32 = x + (w - cxosrender.RenderTextWidthFof(label, 2)) / 2
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, label, lx, y + 3, 2)
+}
+
+// ContextChipDrawFon draws one filter or direction pill in Row 2.
+func ContextChipDrawFon(renderState *cxosrender.RenderState, x i32, y i32, w i32, label str, active bool, isFilterChip bool) {
+	if isFilterChip {
+		cxosrender.RenderColorSetFon(0.20, 0.12, 0.30, 0.95)
+		cxosrender.RenderRectangleWholePixelsFillFon(renderState, x, y, w, 20)
+		cxosrender.RenderColorSetFon(0.75, 0.55, 0.92, 1.0)
+		cxosrender.RenderRectangleOutlineDrawFon(renderState, i32.f32(x), i32.f32(y), i32.f32(w), 20.0, 1.0)
+		cxosrender.RenderColorSetFon(0.88, 0.72, 1.0, 1.0)
+	} else if active {
+		cxosrender.RenderColorSetFon(0.10, 0.34, 0.52, 0.95)
+		cxosrender.RenderRectangleWholePixelsFillFon(renderState, x, y, w, 20)
+		cxosrender.RenderColorSetFon(0.40, 0.92, 1.0, 1.0)
+		cxosrender.RenderRectangleOutlineDrawFon(renderState, i32.f32(x), i32.f32(y), i32.f32(w), 20.0, 1.0)
+		cxosrender.RenderColorSetFon(1.0, 0.94, 0.65, 1.0)
+	} else {
+		cxosrender.RenderColorSetFon(0.03, 0.10, 0.18, 0.90)
+		cxosrender.RenderRectangleWholePixelsFillFon(renderState, x, y, w, 20)
+		cxosrender.RenderColorSetFon(0.16, 0.42, 0.62, 0.85)
+		cxosrender.RenderRectangleOutlineDrawFon(renderState, i32.f32(x), i32.f32(y), i32.f32(w), 20.0, 1.0)
+		cxosrender.RenderColorSetFon(0.58, 0.80, 0.92, 1.0)
+	}
+	var lx i32 = x + (w - cxosrender.RenderTextWidthFof(label, 2)) / 2
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, label, lx, y + 2, 2)
+}
+
+// ContextFilterBarDrawFon draws Row 2 (direction pills + removable filter chips).
+func ContextFilterBarDrawFon(renderState *cxosrender.RenderState, viewerState *ContextViewerState, w i32) {
+	cxosrender.RenderColorSetFon(0.02, 0.06, 0.11, 0.98)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 0, 52, w, 27)
+	cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 1.0)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 0, 79, w, 1)
+	if viewerState.activeTabCode == ContextTabImports {
+		ContextChipDrawFon(renderState, 10, 56, 62, "BOTH", viewerState.importDirectionCode == ContextImportDirBoth, false)
+		ContextChipDrawFon(renderState, 78, 56, 40, "IN", viewerState.importDirectionCode == ContextImportDirInbound, false)
+		ContextChipDrawFon(renderState, 124, 56, 52, "OUT", viewerState.importDirectionCode == ContextImportDirOutbound, false)
+		if viewerState.importFilterContextIndex >= 0 && viewerState.importFilterContextIndex < viewerState.contextCount {
+			var cid str = viewerState.contextIdTexts[viewerState.importFilterContextIndex]
+			var pkg str = ContextShortLabelFof(viewerState.contextNameTexts[viewerState.importFilterContextIndex])
+			var chipLabel str = sprintf("%s %s x", cid, pkg)
+			var chipW i32 = cxosrender.RenderTextWidthFof(chipLabel, 2) + 16
+			ContextChipDrawFon(renderState, 190, 56, chipW, chipLabel, true, true)
+		} else {
+			cxosrender.RenderColorSetFon(0.45, 0.70, 0.85, 1.0)
+			cxosrender.RenderTextWholePixelsDrawFon(renderState, "all contexts (click CONTEXTS to filter)", 190, 58, 2)
+		}
+		return
+	}
+	if viewerState.activeTabCode == ContextTabViolations {
+		ContextChipDrawFon(renderState, 10, 56, 52, "ALL", viewerState.violFilterCode == ContextViolFilterAll, false)
+		ContextChipDrawFon(renderState, 68, 56, 64, "OPEN", viewerState.violFilterCode == ContextViolFilterOpen, false)
+		ContextChipDrawFon(renderState, 138, 56, 52, "CMT", viewerState.violFilterCode == ContextViolFilterComments, false)
+		ContextChipDrawFon(renderState, 196, 56, 52, "TKT", viewerState.violFilterCode == ContextViolFilterTickets, false)
+		return
+	}
+	if viewerState.activeTabCode == ContextTabProjection {
+		var shortCommit str = viewerState.contextCommitText
+		if string.ByteLength(shortCommit) > 8 {
+			shortCommit = string.SubstringByByteRange(shortCommit, 0, 8)
+		}
+		var infoText str = sprintf("snapshot: %s %s @%s (%d lines)", viewerState.contextOpenedIdText, ContextShortLabelFof(viewerState.contextNameText), shortCommit, viewerState.contextBodyLineCount)
+		cxosrender.RenderColorSetFon(0.40, 0.92, 0.80, 1.0)
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(infoText, (w - 20) / 12), 10, 58, 2)
+		return
+	}
+	// CONTEXTS tab bar
+	ContextChipDrawFon(renderState, 10, 56, 328, "repo skycoin-cx-playground", true, true)
+	cxosrender.RenderColorSetFon(0.45, 0.70, 0.85, 1.0)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, "click row to inspect", 350, 58, 2)
+}
+
+// ContextViewerContentDrawFon draws the kcg-code-explorer 4-row layout:
+// Row 1: flat tabs; Row 2: filter/direction chips; Row 3: master table +
+// object inspector (or wide-right projection); Row 4: workflow toolbar/prompt.
+func ContextViewerContentDrawFon(renderState *cxosrender.RenderState, viewerState *ContextViewerState, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid) {
+	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
+	var w i32 = windowDef.windowWidth
+	var h i32 = windowDef.windowHeight
+	// Row 1: Flat Top Tabs
+	ContextTabButtonDrawFon(renderState, 8, 28, 128, "1:CONTEXTS", viewerState.activeTabCode == ContextTabContexts)
+	ContextTabButtonDrawFon(renderState, 142, 28, 116, "2:IMPORTS", viewerState.activeTabCode == ContextTabImports)
+	ContextTabButtonDrawFon(renderState, 264, 28, 152, "3:VIOLATIONS", viewerState.activeTabCode == ContextTabViolations)
+	ContextTabButtonDrawFon(renderState, 422, 28, 152, "4:PROJECTION", viewerState.activeTabCode == ContextTabProjection)
+	var runStat str = sprintf("%d ctx  %d imp  %d open", viewerState.contextCount, viewerState.importRowCount, ContextOpenViolationCountFof(viewerState))
+	cxosrender.RenderColorSetFon(0.45, 0.70, 0.85, 1.0)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, runStat, w - cxosrender.RenderTextWidthFof(runStat, 1) - 12, 35, 1)
+	cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 1.0)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 0, 51, w, 1)
+	// Row 2: Filter / Direction Chip Bar
+	ContextFilterBarDrawFon(renderState, viewerState, w)
+	// Row 3: Left Table + Right Inspector (or wide-right Projection)
+	var splitX i32 = ContextSplitXFof(viewerState, w)
+	var botTop i32 = h - ContextBottomBarHeight
+	var bodyH i32 = botTop - 80
+	cxosrender.RenderColorSetFon(0.025, 0.065, 0.12, 0.96)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 0, 80, splitX, bodyH)
+	cxosrender.RenderColorSetFon(0.14, 0.38, 0.58, 0.95)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, splitX, 80, 1, bodyH)
+	if viewerState.activeTabCode == ContextTabProjection {
+		ContextProjectionLeftDrawFon(renderState, viewerState, splitX, botTop)
+		ContextBodyDrawFon(renderState, viewerState, windowDef, splitX + 12)
+	} else {
+		ContextMasterTableDrawFon(renderState, viewerState, splitX, botTop)
+		ContextInspectorDrawFon(renderState, viewerState, splitX + 12, w, botTop)
+	}
+	// Row 4: Bottom Workflow Toolbar & Prompt
+	ContextBottomRowDrawFon(renderState, viewerState, i32.f32(w), i32.f32(h))
+}
+
+// ContextTitleTextFof is kept for ContextViewerContentTextFof AI text mode.
+func ContextTitleTextFof(viewerState *ContextViewerState) (titleText str) {
+	if string.ByteLength(viewerState.contextOpenedIdText) == 0 {
+		titleText = "CONTEXT VIEWER // no snapshot open"
+		return
+	}
+	var shortCommit str = viewerState.contextCommitText
+	if string.ByteLength(shortCommit) > 8 {
+		shortCommit = string.SubstringByByteRange(shortCommit, 0, 8)
+	}
+	titleText = sprintf("CONTEXT // %s %s @%s", viewerState.contextOpenedIdText, viewerState.contextNameText, shortCommit)
+}
+
+// ContextRowDisplayTextFof returns the concise display text of a sidebar row.
+func ContextRowDisplayTextFof(viewerState *ContextViewerState, rowDef *ContextRelationRowDef) (displayText str) {
+	displayText = rowDef.relationRowText
+}

@@ -1,0 +1,231 @@
+package cxoseditor
+
+import "cxostext"
+import "cxosrender"
+import "cxoswindow"
+import "sys/string"
+
+// EditorSublimeTabDef stores one open file tab of the SUBLIME window.
+type EditorSublimeTabDef struct {
+	tabFilePath cxostext.FilePath
+	tabLines []cxostext.TextLine
+	tabCursorLineIndex i32
+	tabCursorColumn i32
+	tabFirstLineIndex i32
+	tabFirstColumn i32
+	tabUnsaved bool
+}
+
+// EditorSublimeBaseNameFof returns the last path segment for a tab label.
+func EditorSublimeBaseNameFof(pathText str) (baseText str) {
+	baseText = "untitled"
+	var totalLength i32 = string.ByteLength(pathText)
+	if totalLength == 0 {
+		return
+	}
+	var lastSlash i32 = -1
+	var bytes []ui8 = string.BytesOfString(pathText)
+	for byteIndex := 0; byteIndex < len(bytes); byteIndex++ {
+		if bytes[byteIndex] == 47UB {
+			lastSlash = byteIndex
+		}
+	}
+	if lastSlash >= 0 && lastSlash + 1 < totalLength {
+		baseText = string.SubstringByByteRange(pathText, lastSlash + 1, totalLength)
+	} else {
+		baseText = pathText
+	}
+}
+
+// EditorSublimeSyncActiveTabFon saves the live EditorFileDef fields back into
+// the active tab slot so switching tabs never loses unsaved edits or cursor.
+func EditorSublimeSyncActiveTabFon(editorState *EditorState, editorFileDef *EditorFileDef) {
+	if editorState.editorSublimeTabCount <= 0 {
+		return
+	}
+	var activeIndex i32 = editorState.editorSublimeActiveTabIndex
+	if activeIndex < 0 || activeIndex >= editorState.editorSublimeTabCount {
+		return
+	}
+	editorState.editorSublimeTabs[activeIndex] = EditorSublimeTabDef{
+		tabFilePath: editorFileDef.editorFilePath,
+		tabLines: editorFileDef.editorLines,
+		tabCursorLineIndex: editorFileDef.editorCursorLineIndex,
+		tabCursorColumn: editorFileDef.editorCursorColumn,
+		tabFirstLineIndex: editorFileDef.editorFirstLineIndex,
+		tabFirstColumn: editorFileDef.editorFirstColumn,
+		tabUnsaved: editorFileDef.editorUnsaved,
+	}
+}
+
+// EditorSublimeTabApplyFon copies tabIndex into editorFileDef as the active buffer.
+func EditorSublimeTabApplyFon(editorState *EditorState, editorFileDef *EditorFileDef, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, tabIndex i32) {
+	if tabIndex < 0 || tabIndex >= editorState.editorSublimeTabCount {
+		return
+	}
+	editorState.editorSublimeActiveTabIndex = tabIndex
+	var tabDef *EditorSublimeTabDef = &editorState.editorSublimeTabs[tabIndex]
+	editorFileDef.editorFilePath = tabDef.tabFilePath
+	editorFileDef.editorLines = tabDef.tabLines
+	if len(editorFileDef.editorLines) == 0 {
+		editorFileDef.editorLines = []cxostext.TextLine{cxostext.TextLine{textLineText: ""}}
+	}
+	editorFileDef.editorCursorLineIndex = tabDef.tabCursorLineIndex
+	editorFileDef.editorCursorColumn = tabDef.tabCursorColumn
+	editorFileDef.editorFirstLineIndex = tabDef.tabFirstLineIndex
+	editorFileDef.editorFirstColumn = tabDef.tabFirstColumn
+	editorFileDef.editorUnsaved = tabDef.tabUnsaved
+	editorFileDef.editorSelectActive = false
+	editorFileDef.editorUndoCount = 0
+	editorFileDef.editorRedoCount = 0
+	editorFileDef.editorNoticeText = ""
+	EditorTitleUpdateFon(editorFileDef, windowState, windowGid)
+	cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+}
+
+// EditorSublimeTabSwitchFon persists the current tab and activates tabIndex.
+func EditorSublimeTabSwitchFon(editorState *EditorState, editorFileDef *EditorFileDef, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, tabIndex i32) {
+	if tabIndex < 0 || tabIndex >= editorState.editorSublimeTabCount {
+		return
+	}
+	if tabIndex == editorState.editorSublimeActiveTabIndex {
+		return
+	}
+	EditorSublimeSyncActiveTabFon(editorState, editorFileDef)
+	EditorSublimeTabApplyFon(editorState, editorFileDef, windowState, windowGid, tabIndex)
+}
+
+// EditorSublimeTabOpenFon switches to an existing tab for filePath, or opens a
+// new tab without discarding unsaved changes in other open tabs.
+func EditorSublimeTabOpenFon(editorState *EditorState, editorFileDef *EditorFileDef, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, filePath cxostext.FilePath) {
+	EditorSublimeSyncActiveTabFon(editorState, editorFileDef)
+	for tabIndex := 0; tabIndex < editorState.editorSublimeTabCount; tabIndex++ {
+		if string.EqualityByByteValue(editorState.editorSublimeTabs[tabIndex].tabFilePath.filePathText, filePath.filePathText) {
+			EditorSublimeTabApplyFon(editorState, editorFileDef, windowState, windowGid, tabIndex)
+			return
+		}
+	}
+	var readResult cxostext.FileResult = cxostext.FileReadFof(filePath)
+	if readResult.fileErrorCode != cxostext.FileErrorCodeNone {
+		editorFileDef.editorNoticeText = readResult.fileErrorText
+		cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+		return
+	}
+	if string.ByteLength(readResult.fileText) > EditorFileSizeMax {
+		editorFileDef.editorNoticeText = "the file is too large, up to 100 KB"
+		cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+		return
+	}
+	var loadedLines []cxostext.TextLine = cxostext.TextLinesFof(readResult.fileText)
+	if len(loadedLines) == 0 {
+		loadedLines = append(loadedLines, cxostext.TextLine{})
+	}
+	var slotIndex i32 = editorState.editorSublimeTabCount
+	if slotIndex >= EditorSublimeTabCap {
+		slotIndex = editorState.editorSublimeActiveTabIndex
+		if editorState.editorSublimeTabs[slotIndex].tabUnsaved {
+			editorFileDef.editorNoticeText = "tabs full, ctrl+S or ctrl+W first"
+			cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+			return
+		}
+	} else {
+		editorState.editorSublimeTabCount++
+	}
+	editorState.editorSublimeTabs[slotIndex] = EditorSublimeTabDef{
+		tabFilePath: filePath,
+		tabLines: loadedLines,
+		tabCursorLineIndex: 0,
+		tabCursorColumn: 0,
+		tabFirstLineIndex: 0,
+		tabFirstColumn: 0,
+		tabUnsaved: false,
+	}
+	EditorSublimeTabApplyFon(editorState, editorFileDef, windowState, windowGid, slotIndex)
+	cxostext.PageLogLinePrintFon(sprintf("editor open ~/%s", filePath.filePathText))
+}
+
+// EditorSublimeTabCloseFon closes tabIndex if clean, keeping at least 1 tab.
+func EditorSublimeTabCloseFon(editorState *EditorState, editorFileDef *EditorFileDef, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, tabIndex i32) {
+	if tabIndex < 0 || tabIndex >= editorState.editorSublimeTabCount {
+		return
+	}
+	EditorSublimeSyncActiveTabFon(editorState, editorFileDef)
+	if editorState.editorSublimeTabs[tabIndex].tabUnsaved {
+		editorFileDef.editorNoticeText = "tab unsaved, ctrl+S saves"
+		cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+		return
+	}
+	if editorState.editorSublimeTabCount <= 1 {
+		editorState.editorSublimeTabs[0] = EditorSublimeTabDef{
+			tabLines: []cxostext.TextLine{cxostext.TextLine{textLineText: ""}},
+		}
+		EditorSublimeTabApplyFon(editorState, editorFileDef, windowState, windowGid, 0)
+		return
+	}
+	for moveIndex := tabIndex; moveIndex + 1 < editorState.editorSublimeTabCount; moveIndex++ {
+		editorState.editorSublimeTabs[moveIndex] = editorState.editorSublimeTabs[moveIndex + 1]
+	}
+	editorState.editorSublimeTabCount--
+	var nextIndex i32 = editorState.editorSublimeActiveTabIndex
+	if nextIndex >= editorState.editorSublimeTabCount {
+		nextIndex = editorState.editorSublimeTabCount - 1
+	}
+	EditorSublimeTabApplyFon(editorState, editorFileDef, windowState, windowGid, nextIndex)
+}
+
+// EditorSublimeTabBarDrawFon draws the multi-file tab strip at the top of SUBLIME.
+func EditorSublimeTabBarDrawFon(renderState *cxosrender.RenderState, editorState *EditorState, editorFileDef *EditorFileDef, windowDef *cxoswindow.WindowDef, sidebarWidth i32) {
+	EditorSublimeSyncActiveTabFon(editorState, editorFileDef)
+	var barTop i32 = cxoswindow.WindowTitleBarHeight
+	var barLeft i32 = sidebarWidth
+	var barWidth i32 = windowDef.windowWidth - barLeft
+	cxosrender.RenderColorSetFon(0.02, 0.055, 0.10, 0.98)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, barLeft, barTop, barWidth, EditorSublimeTabBarHeight)
+	cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 0.9)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, barLeft, barTop + EditorSublimeTabBarHeight - 1, barWidth, 1)
+	for tabIndex := 0; tabIndex < editorState.editorSublimeTabCount; tabIndex++ {
+		var tabLeft i32 = barLeft + 4 + tabIndex * (EditorSublimeTabWidth + 4)
+		if tabLeft + 40 >= windowDef.windowWidth {
+			break
+		}
+		var isActive bool = tabIndex == editorState.editorSublimeActiveTabIndex
+		if isActive {
+			cxosrender.RenderColorSetFon(0.06, 0.18, 0.30, 1.0)
+			cxosrender.RenderRectangleWholePixelsFillFon(renderState, tabLeft, barTop + 2, EditorSublimeTabWidth, EditorSublimeTabBarHeight - 2)
+			cxosrender.RenderColorSetFon(0.35, 0.90, 1.0, 1.0)
+			cxosrender.RenderRectangleWholePixelsFillFon(renderState, tabLeft, barTop + 2, EditorSublimeTabWidth, 2)
+		} else {
+			cxosrender.RenderColorSetFon(0.03, 0.09, 0.16, 0.95)
+			cxosrender.RenderRectangleWholePixelsFillFon(renderState, tabLeft, barTop + 4, EditorSublimeTabWidth, EditorSublimeTabBarHeight - 5)
+		}
+		var tabDef *EditorSublimeTabDef = &editorState.editorSublimeTabs[tabIndex]
+		var labelText str = EditorSublimeBaseNameFof(tabDef.tabFilePath.filePathText)
+		if tabDef.tabUnsaved {
+			labelText = sprintf("*%s", labelText)
+		}
+		if isActive {
+			cxosrender.RenderColorSetFon(0.88, 0.96, 1.0, 1.0)
+		} else {
+			cxosrender.RenderColorSetFon(0.48, 0.68, 0.82, 1.0)
+		}
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(labelText, 16), tabLeft + 8, barTop + 9, 1)
+		cxosrender.RenderColorSetFon(0.45, 0.65, 0.8, 0.9)
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, "x", tabLeft + EditorSublimeTabWidth - 14, barTop + 9, 1)
+	}
+}
+
+// EditorSublimeTabHitFof returns (tabIndex, isCloseButton) for a click in the tab bar.
+func EditorSublimeTabHitFof(editorState *EditorState, sidebarWidth i32, contentX i32) (tabIndex i32, isClose bool) {
+	tabIndex = -1
+	isClose = false
+	for index := 0; index < editorState.editorSublimeTabCount; index++ {
+		var tabLeft i32 = sidebarWidth + 4 + index * (EditorSublimeTabWidth + 4)
+		if contentX >= tabLeft && contentX < tabLeft + EditorSublimeTabWidth {
+			tabIndex = index
+			if contentX >= tabLeft + EditorSublimeTabWidth - 20 {
+				isClose = true
+			}
+			return
+		}
+	}
+}

@@ -20,4 +20,22 @@ type EditorFileDef struct {
 	editorPathInputText str
 	// A short answer to the last thing the user did, or an error.
 	editorNoticeText str
+	// The other end of the selection while it is active.
+	editorSelectActive bool
+	editorSelectAnchorLineIndex i32
+	editorSelectAnchorColumn i32
+	// Snapshots taken before edits, the newest at editorUndoCount - 1, and the
+	// states an undo can go back to, the newest at editorRedoCount - 1.
+	editorUndoDefs [32]EditorUndoDef
+	editorUndoCount i32
+	editorRedoDefs [32]EditorUndoDef
+	editorRedoCount i32
+	// The folder list on the left while it is open, and whether it has the
+	// keyboard.
+	editorSidebarOpen bool
+	editorSidebarFocus bool
+	editorSidebarFolderPath cxostext.FilePath
+	editorSidebarEntryNames []str
+	editorSidebarSelectedIndex i32
+	editorSidebarFirstIndex i32
 }

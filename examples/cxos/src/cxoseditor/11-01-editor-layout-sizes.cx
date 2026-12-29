@@ -1,11 +1,28 @@
 package cxoseditor
 
+import "cxoswindow"
+
 // The places of the window, in pixels from its top left corner.
 const EditorTextLeft = 12
 const EditorTextTop = 32
 const EditorRowHeight = 17
 const EditorColumnWidth = 12
 const EditorStatusHeight = 24
+const EditorSublimeTabBarHeight = 26
+const EditorSidebarHeaderHeight = 22
+const EditorMinimapWidth = 76
+const EditorMinimapScrollbarWidth = 6
+const EditorSublimeTabCap = 8
+const EditorSublimeTabWidth = 148
 
 // EditorFileSizeMax is the largest file that the editor opens, in bytes.
 const EditorFileSizeMax = 100000
+
+// EditorTextTopFof returns the Y top of the text viewport (below the tab bar
+// in SUBLIME, unchanged in EDITOR and NANO).
+func EditorTextTopFof(windowDef *cxoswindow.WindowDef) (textTop i32) {
+	textTop = EditorTextTop
+	if windowDef.windowAppIndex == cxoswindow.AppIndexSublime {
+		textTop = EditorTextTop + EditorSublimeTabBarHeight
+	}
+}
