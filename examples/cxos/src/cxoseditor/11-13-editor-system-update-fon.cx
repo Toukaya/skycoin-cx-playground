@@ -9,28 +9,26 @@ func EditorSystemUpdateFon(editorState *EditorState, windowState *cxoswindow.Win
 	for stackIndex := 0; stackIndex < windowState.windowStackCount; stackIndex++ {
 		var stackGid cxoswindow.WindowGid = windowState.windowStackGids[stackIndex]
 		var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[stackGid.windowIndex]
-		var isEditorApp bool = windowDef.windowAppIndex == cxoswindow.AppIndexEditor || windowDef.windowAppIndex == cxoswindow.AppIndexSublime || windowDef.windowAppIndex == cxoswindow.AppIndexNano
-		if !isEditorApp || !windowDef.windowOpen {
+		var editorApp bool = windowDef.windowAppIndex == cxoswindow.AppIndexEditor || windowDef.windowAppIndex == cxoswindow.AppIndexCoder || windowDef.windowAppIndex == cxoswindow.AppIndexPad
+		if !editorApp || !windowDef.windowOpen {
 			continue
 		}
 		var editorFileDef *EditorFileDef = &editorState.editorFileDefs[stackGid.windowIndex]
 		if !cxoswindow.WindowGidEqualFof(editorFileDef.editorWindowGid, stackGid) || editorFileDef.editorWindowOpenCount != windowDef.windowOpenCount {
 			editorState.editorFileDefs[stackGid.windowIndex] = EditorFileDef{editorWindowGid: stackGid, editorWindowOpenCount: windowDef.windowOpenCount}
 			editorFileDef.editorLines = []cxostext.TextLine{cxostext.TextLine{textLineText: ""}}
-			if windowDef.windowAppIndex == cxoswindow.AppIndexSublime {
-				// Sublime starts with the folder sidebar open and loads initial workspace tabs.
+			if windowDef.windowAppIndex == cxoswindow.AppIndexCoder {
+				// CODER starts with the folder sidebar open and loads initial workspace tabs.
 				editorFileDef.editorSidebarOpen = true
 				editorFileDef.editorSidebarFocus = false
 				EditorSidebarRefreshFon(editorFileDef)
-				editorState.editorSublimeTabCount = 0
-				editorState.editorSublimeActiveTabIndex = 0
-				EditorSublimeTabOpenFon(editorState, editorFileDef, windowState, stackGid, cxostext.FilePath{filePathText: "readme.txt"})
-				EditorSublimeTabOpenFon(editorState, editorFileDef, windowState, stackGid, cxostext.FilePath{filePathText: "contexts/ctx-001.txt"})
-				if editorState.editorSublimeTabCount > 0 {
-					EditorSublimeTabSwitchFon(editorState, editorFileDef, windowState, stackGid, 0)
+				EditorCoderTabOpenFon(editorFileDef, windowState, stackGid, cxostext.FilePath{filePathText: "readme.txt"})
+				EditorCoderTabOpenFon(editorFileDef, windowState, stackGid, cxostext.FilePath{filePathText: "contexts/ctx-001.txt"})
+				if len(editorFileDef.editorCoderTabs) > 0 {
+					EditorCoderTabSwitchFon(editorFileDef, windowState, stackGid, 0)
 				}
-				editorFileDef.editorNoticeText = "^B sidebar  ^W close tab"
-			} else if windowDef.windowAppIndex == cxoswindow.AppIndexNano {
+				editorFileDef.editorNoticeText = "^B sidebar, x on a tab closes it, ^Tab next tab"
+			} else if windowDef.windowAppIndex == cxoswindow.AppIndexPad {
 				editorFileDef.editorNoticeText = "^S Save  ^O Open  ^F Find  ^G Goto  ^Z Undo  ^K Cut  ^/ Comment"
 			} else {
 				editorFileDef.editorNoticeText = "ctrl+O opens, ctrl+S saves"

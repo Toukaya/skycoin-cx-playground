@@ -3,13 +3,13 @@ package cxoseditor
 import "cxostext"
 import "cxoswindow"
 
-// EditorMousePressFon handles clicks on Sublime tabs, the FOLDERS sidebar
+// EditorMousePressFon handles clicks on CODER tabs, the FOLDERS sidebar
 // (directly navigating folders or opening files), the right-side minimap, and
 // the text viewport.
 func EditorMousePressFon(editorState *EditorState, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, contentX i32, contentY i32) {
 	var editorFileDef *EditorFileDef = &editorState.editorFileDefs[windowGid.windowIndex]
 	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
-	var isSublime bool = windowDef.windowAppIndex == cxoswindow.AppIndexSublime
+	var coderWindow bool = windowDef.windowAppIndex == cxoswindow.AppIndexCoder
 	var windowY i32 = contentY + cxoswindow.WindowTitleBarHeight
 	var sidebarWidth i32 = 0
 	if editorFileDef.editorSidebarOpen {
@@ -35,8 +35,8 @@ func EditorMousePressFon(editorState *EditorState, windowState *cxoswindow.Windo
 					editorFileDef.editorSidebarSelectedIndex = 0
 					editorFileDef.editorSidebarFirstIndex = 0
 					EditorSidebarRefreshFon(editorFileDef)
-				} else if isSublime {
-					EditorSublimeTabOpenFon(editorState, editorFileDef, windowState, windowGid, cxostext.FilePathJoinedFof(editorFileDef.editorSidebarFolderPath, entryName))
+				} else if coderWindow {
+					EditorCoderTabOpenFon(editorFileDef, windowState, windowGid, cxostext.FilePathJoinedFof(editorFileDef.editorSidebarFolderPath, entryName))
 					editorFileDef.editorSidebarFocus = false
 				} else if editorFileDef.editorUnsaved {
 					editorFileDef.editorNoticeText = "not saved, ctrl+S saves"
@@ -49,23 +49,23 @@ func EditorMousePressFon(editorState *EditorState, windowState *cxoswindow.Windo
 		}
 		return
 	}
-	// Click on the SUBLIME multi-file tab bar.
-	if isSublime && windowY >= cxoswindow.WindowTitleBarHeight && windowY < cxoswindow.WindowTitleBarHeight + EditorSublimeTabBarHeight {
+	// Click on the CODER multi-file tab bar.
+	if coderWindow && windowY >= cxoswindow.WindowTitleBarHeight && windowY < cxoswindow.WindowTitleBarHeight + EditorCoderTabBarHeight {
 		var hitTabIndex i32
 		var hitClose bool
-		hitTabIndex, hitClose = EditorSublimeTabHitFof(editorState, sidebarWidth, contentX)
+		hitTabIndex, hitClose = EditorCoderTabHitFof(editorFileDef, sidebarWidth, contentX)
 		if hitTabIndex >= 0 {
 			if hitClose {
-				EditorSublimeTabCloseFon(editorState, editorFileDef, windowState, windowGid, hitTabIndex)
+				EditorCoderTabCloseFon(editorFileDef, windowState, windowGid, hitTabIndex)
 			} else {
-				EditorSublimeTabSwitchFon(editorState, editorFileDef, windowState, windowGid, hitTabIndex)
+				EditorCoderTabSwitchFon(editorFileDef, windowState, windowGid, hitTabIndex)
 			}
 		}
 		return
 	}
 	var textTop i32 = EditorTextTopFof(windowDef)
-	// Click or start drag on the SUBLIME right-side scrollbar or minimap.
-	if isSublime && contentX >= windowDef.windowWidth - EditorMinimapWidth && windowY >= textTop - 4 && windowY < windowDef.windowHeight - EditorStatusHeight - 4 {
+	// Click or start drag on the CODER right-side scrollbar or minimap.
+	if coderWindow && contentX >= windowDef.windowWidth - EditorMinimapWidth && windowY >= textTop - 4 && windowY < windowDef.windowHeight - EditorStatusHeight - 4 {
 		var dragMode i32 = 2
 		if contentX >= windowDef.windowWidth - EditorMinimapScrollbarWidth - 6 {
 			dragMode = 1

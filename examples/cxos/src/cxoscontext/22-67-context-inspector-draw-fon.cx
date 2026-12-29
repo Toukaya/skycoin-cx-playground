@@ -19,7 +19,7 @@ func ContextInspectorDrawFon(renderState *cxosrender.RenderState, viewerState *C
 		var srcIdx i32 = viewerState.importSourceCtxIndexes[idx]
 		var tgtIdx i32 = viewerState.importTargetCtxIndexes[idx]
 		var dirText str = "outbound"
-		if viewerState.importIsInbound[idx] {
+		if viewerState.importInboundFlags[idx] {
 			dirText = "inbound"
 		}
 		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "kind", "import edge", false)

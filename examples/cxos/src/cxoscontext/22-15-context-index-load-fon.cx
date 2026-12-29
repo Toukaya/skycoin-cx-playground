@@ -34,6 +34,5 @@ func ContextIndexLoadFon(viewerState *ContextViewerState) {
 		viewerState.contextNameTexts[viewerState.contextCount] = nameText
 		viewerState.contextCount++
 	}
-	viewerState.contextIndexLoaded = true
 	ContextAllEdgesLoadFon(viewerState)
 }

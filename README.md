@@ -107,9 +107,13 @@ of `cxoswindow`, which runs the commands in its next update.
 
 | App | Does |
 | --- | --- |
-| TERM | a console: `ls`, `cd`, `cat`, `write`, `mkdir`, `rm` over the files of the page, `open`, `new` for one more window of an app, `ps`, `scan`, `date`, `uptime` and `help` |
+| TERM | a console: `ls`, `cd`, `cat`, `write`, `mkdir`, `rm` over the files of the page, `open`, `new` for one more window of an app, `ps`, `scan`, `date`, `uptime` and `help`. `pedit` edits a file by line: `pedit check <path>` runs the balanced-syntax check, `add-comment <path> <line> <text>`, `replace-line <path> <line> <text>` and `insert-after <path> <line> <text>` write the file only when the result passes that check, and `pedit list-ops` lists these forms |
 | VAULT | a file browser with a preview of the selected file, which Enter or a second click opens in EDITOR |
 | EDITOR | a text editor. Ctrl+S saves, Ctrl+O opens a file, and a `*` in the title marks unsaved text, which only a second close discards. `new editor` in TERM opens one more window |
+| CONTEXT | a viewer of the snapshot under `~/contexts`: the index of contexts, the PROJECTION of the selected context, its IMPORTS, a log and a violations file. It opens a context by id, such as `ctx-001`, or by package name |
+| CODER | a text editor with tabs: a FOLDERS sidebar (Ctrl+B hides or shows it), up to 8 file tabs with an `x` on each that closes the tab, Ctrl+Tab for the next tab, a minimap with a scrollbar on the right, and keyword colors. It opens with `readme.txt` and `contexts/ctx-001.txt` in its tabs |
+| PAD | a plain scratch pad with the EDITOR keys: Ctrl+S saves, Ctrl+O opens, Ctrl+F finds, Ctrl+G goes to a line, Ctrl+Z undoes, Ctrl+K cuts and Ctrl+/ toggles a line comment |
+| REPLAY | a viewer of the recordings under `~/replays`: the timeline of the events of the selected `.rec` file, the state hash, and a two-pass headless run of the recording that compares the final state with the recorded hash |
 | PULSE | the frame rate, the work of each frame as a graph, surfaces and quads drawn, and the open apps |
 | TRACE | a world map of relays: click relays to bounce a link through them, LINK, then DROP before the trace runs back to HOME |
 | BEVELDESK | a demo of a grey bevelled 1990s style desktop with its own icons, task bar, Open App menu and windows: Sketch, a paint grid with a SAVE button, and This Machine |
@@ -120,6 +124,15 @@ of `cxoswindow`, which runs the commands in its next update.
 Files that TERM or Sketch write under `/home/cx` are kept in IndexedDB and are
 there after a reload. `/home/cx/deepline`, the program itself, comes new with each
 visit.
+
+The APPS button of the task bar opens TERM, VAULT, PULSE, TRACE, BEVELDESK,
+ABOUT, SKYCHAT, AGENT, EDITOR, CONTEXT, CODER, PAD and REPLAY, and RESTART
+DEEPLINE starts the desktop again. F1 to F7 open the 7 quick buttons of the task
+bar: TERM, CODER, PAD, VAULT, CONTEXT, REPLAY and AGENT. The `[AI]` button at
+the right end of the task bar switches to the AI mode, where the focused
+window fills the screen above the task bar and the other open windows keep
+their places; the button then reads `[WIN]` and switches back to the floating
+windows.
 
 SKYCHAT shows your public key with a COPY button. Paste the key of the other
 person, type a message and press Enter. The key is made at the first start and

@@ -32,7 +32,10 @@ func EditorPathKeyPressFon(editorFileDef *EditorFileDef, windowState *cxoswindow
 		return
 	}
 	var characterCode i32 = cxostext.KeyCharacterFof(keyCode, modifierKeyBits)
-	if characterCode > 32 && inputLength < 120 {
+	// The Find prompt searches for text, so it also takes a space. The Open,
+	// Save and Goto prompts type a path or a line number, which holds no space.
+	var spaceTypedInFindPrompt bool = characterCode == 32 && editorFileDef.editorPathPurposeCode == EditorPathPurposeCodeFind
+	if (characterCode > 32 || spaceTypedInFindPrompt) && inputLength < 120 {
 		editorFileDef.editorPathInputText = sprintf("%s%s", editorFileDef.editorPathInputText, cxostext.CharacterStringFof(characterCode))
 	}
 }

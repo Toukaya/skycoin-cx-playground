@@ -16,6 +16,8 @@ func EditorBufferNewFon(editorFileDef *EditorFileDef, windowState *cxoswindow.Wi
 	editorFileDef.editorFirstLineIndex = 0
 	editorFileDef.editorFirstColumn = 0
 	editorFileDef.editorUnsaved = false
+	editorFileDef.editorEditRevision = 0
+	editorFileDef.editorSavedRevision = 0
 	editorFileDef.editorSelectActive = false
 	editorFileDef.editorUndoCount = 0
 	editorFileDef.editorRedoCount = 0

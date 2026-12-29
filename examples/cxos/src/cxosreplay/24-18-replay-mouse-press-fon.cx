@@ -42,9 +42,9 @@ func ReplayMousePressFon(replayState *ReplayViewerState, windowState *cxoswindow
 		}
 		return
 	}
-	// Right event timeline click
-	if contentX > ReplayLeftPaneWidth && windowY >= 76 && windowY < botTop {
-		var evPicked i32 = replayState.replayFirstShownEvent + (windowY - 76) / ReplayRowHeight
+	// Right event timeline click, below the recorded screen and state hash line
+	if contentX > ReplayLeftPaneWidth && windowY >= ReplayEventRowsTop && windowY < botTop {
+		var evPicked i32 = replayState.replayFirstShownEvent + (windowY - ReplayEventRowsTop) / ReplayRowHeight
 		if evPicked >= 0 && evPicked < replayState.replayEventCount {
 			replayState.replayPlaying = false
 			replayState.replayStepIndex = evPicked

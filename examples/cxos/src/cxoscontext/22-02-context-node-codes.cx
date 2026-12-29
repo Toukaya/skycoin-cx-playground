@@ -35,9 +35,6 @@ const ContextSnapshotSectionNone = 0
 const ContextSnapshotSectionFiles = 1
 const ContextSnapshotSectionInbound = 2
 const ContextSnapshotSectionOutbound = 3
-const ContextSnapshotSectionTypes = 4
-const ContextSnapshotSectionFunctions = 5
-const ContextSnapshotSectionUiElements = 6
 
 // The home folder paths of the package. cxostext reads and writes them from
 // the folder that the program runs in.

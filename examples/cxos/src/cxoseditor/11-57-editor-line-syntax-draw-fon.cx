@@ -40,13 +40,13 @@ func EditorLineSyntaxDrawFon(renderState *cxosrender.RenderState, shownText str,
 		// Identifier / keyword / type
 		if (ch >= 65UB && ch <= 90UB) || (ch >= 97UB && ch <= 122UB) || ch == 95UB {
 			var wordEnd i32 = pos + 1
-			for wordEnd < textLen && EditorIsWordByteFof(ui8.i32(textBytes[wordEnd])) {
+			for wordEnd < textLen && EditorWordByteFof(ui8.i32(textBytes[wordEnd])) {
 				wordEnd++
 			}
 			var wordText str = string.SubstringByByteRange(shownText, pos, wordEnd)
-			if EditorIsKeywordFof(wordText) {
+			if EditorWordKeywordFof(wordText) {
 				cxosrender.RenderColorSetFon(0.30, 0.90, 1.0, 1.0)
-			} else if EditorIsTypeKeywordFof(wordText) {
+			} else if EditorWordTypeKeywordFof(wordText) {
 				cxosrender.RenderColorSetFon(0.40, 1.0, 0.78, 1.0)
 			} else {
 				cxosrender.RenderColorSetFon(0.84, 0.94, 1.0, 1.0)

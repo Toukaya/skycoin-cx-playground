@@ -3,10 +3,10 @@ package cxoseditor
 import "cxoswindow"
 import "sys/string"
 
-// EditorContentTextFof is the full state of the window as text: a header with
-// the path, the dirty marker, the cursor, the line count, the sidebar state
-// and the notice, then the visible lines with their 1-based numbers, then the
-// visible entries of the sidebar while it is open.
+// EditorContentTextFof is the full state of the window as text: the window
+// title, a header with the path, the dirty marker, the cursor, the line
+// count, the sidebar state and the notice, then the visible lines with their
+// 1-based numbers, then the visible entries of the sidebar while it is open.
 func EditorContentTextFof(editorState *EditorState, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid) (contentText str) {
 	var editorFileDef *EditorFileDef = &editorState.editorFileDefs[windowGid.windowIndex]
 	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
@@ -32,7 +32,8 @@ func EditorContentTextFof(editorState *EditorState, windowState *cxoswindow.Wind
 			focusText = "sidebar"
 		}
 	}
-	contentText = sprintf("~/%s %s L%d:C%d of %d lines sidebar %s focus %s prompt %s notice %s", editorFileDef.editorFilePath.filePathText, dirtyText, editorFileDef.editorCursorLineIndex + 1, editorFileDef.editorCursorColumn + 1, len(editorFileDef.editorLines), sidebarText, focusText, promptText, editorFileDef.editorNoticeText)
+	contentText = windowDef.windowTitle.windowTitleText
+	contentText = sprintf("%s\n~/%s %s L%d:C%d of %d lines sidebar %s focus %s prompt %s notice %s", contentText, editorFileDef.editorFilePath.filePathText, dirtyText, editorFileDef.editorCursorLineIndex + 1, editorFileDef.editorCursorColumn + 1, len(editorFileDef.editorLines), sidebarText, focusText, promptText, editorFileDef.editorNoticeText)
 	var rowCount i32 = EditorRowCountFof(windowDef)
 	for rowIndex := 0; rowIndex < rowCount && editorFileDef.editorFirstLineIndex + rowIndex < len(editorFileDef.editorLines); rowIndex++ {
 		var lineIndex i32 = editorFileDef.editorFirstLineIndex + rowIndex

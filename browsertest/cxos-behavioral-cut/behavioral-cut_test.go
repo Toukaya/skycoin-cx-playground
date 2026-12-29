@@ -49,7 +49,7 @@ func TestCxosFiniteBehavioralCutAndDeterminism(t *testing.T) {
 	var resolveError error
 	cxExecutablePath, resolveError = ResolveCxExecutablePath()
 	if resolveError != nil {
-		t.Fatalf("STOP, missing dependency: %v; options: set CXOS_BEHAVIORAL_CUT_CX_BIN, install cx on PATH, or clone skycoin-cx-playground with bin/cx built", resolveError)
+		t.Fatalf("STOP, missing dependency: %v; options: run `make cxos-behavioral-cut` (builds bin/cx-cxfx), set CXOS_BEHAVIORAL_CUT_CX_BIN to a cx built with -tags cxfx, or put bin/cx-cxfx in a parent folder of this test", resolveError)
 	}
 	var examplesDirectoryPath string
 	examplesDirectoryPath, resolveError = ResolveExamplesDirectoryPath()

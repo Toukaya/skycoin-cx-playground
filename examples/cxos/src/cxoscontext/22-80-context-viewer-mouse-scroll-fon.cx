@@ -3,7 +3,10 @@ package cxoscontext
 import "cxoswindow"
 
 // ContextViewerMouseScrollFon scrolls the active table or the right projection.
+// A scroll can reach the window before its first draw, so the function runs the
+// lazy-load trigger first.
 func ContextViewerMouseScrollFon(viewerState *ContextViewerState, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, screenX i32, scrollDeltaY i32) {
+	ContextSystemUpdateFon(viewerState, windowState)
 	if scrollDeltaY == 0 {
 		return
 	}

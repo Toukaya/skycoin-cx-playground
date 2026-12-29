@@ -14,8 +14,8 @@ const (
 	AppIndexAgent
 	AppIndexEditor
 	AppIndexContext
-	AppIndexSublime
-	AppIndexNano
+	AppIndexCoder
+	AppIndexPad
 	AppIndexReplay
 	AppIndexSketch
 	AppIndexThisMachine

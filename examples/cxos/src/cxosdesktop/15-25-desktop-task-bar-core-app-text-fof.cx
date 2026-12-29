@@ -7,9 +7,9 @@ func DesktopTaskBarCoreAppTextFof(coreIndex i32) (coreAppText str) {
 	if coreIndex == 0 {
 		coreAppText = "F1 TERM"
 	} else if coreIndex == 1 {
-		coreAppText = "F2 SUBLIME"
+		coreAppText = "F2 CODER"
 	} else if coreIndex == 2 {
-		coreAppText = "F3 NANO"
+		coreAppText = "F3 PAD"
 	} else if coreIndex == 3 {
 		coreAppText = "F4 VAULT"
 	} else if coreIndex == 4 {

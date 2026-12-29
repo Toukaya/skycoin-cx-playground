@@ -4,18 +4,21 @@ package cxoscontext
 // package globals; the desktop integration passes one state per app, as
 // cxosvault does with VaultState.
 type ContextViewerState struct {
+	// contextLoaded is true after ContextFixturesLoadFon ran once. From the boot
+	// of the desktop until the CONTEXT window first opens it is false and every
+	// field below holds its zero value.
+	contextLoaded bool
 	// The index of the snapshots, from contexts/index.txt. The array sizes are
 	// literals, the matching caps are ContextIndexCap, ContextBodyLineCap,
 	// ContextEdgeCap, ContextRelationRowCap, ContextLogEntryCap and
 	// ContextPromptTextCap in 22-01-context-layout-sizes.cx.
-	contextIndexLoaded bool
 	contextIdTexts [8]str
 	contextNameTexts [8]str
 	contextCount i32
 	contextSelectedIndex i32
-	// Cached inbound/outbound edges for all indexed contexts (flat 8 x 12) so
-	// every expanded tree node shows real edges immediately without a
-	// "not loaded" placeholder.
+	// The inbound and outbound edges of every indexed context (flat 8 x 12),
+	// read once with the index, so the master table and the relation rows show
+	// the edges without reading a snapshot again.
 	contextAllInboundTexts [96]str
 	contextAllInboundCounts [8]i32
 	contextAllOutboundTexts [96]str
@@ -46,7 +49,8 @@ type ContextViewerState struct {
 	importRawTargets [64]str
 	importSourceCtxIndexes [64]i32
 	importTargetCtxIndexes [64]i32
-	importIsInbound [64]bool
+	// importInboundFlags marks the rows whose edge points into the source context.
+	importInboundFlags [64]bool
 	importRowCount i32
 	importSelectedIndex i32
 	importFirstShownIndex i32

@@ -4,9 +4,14 @@ import "cxostext"
 import "sys/string"
 
 // ReplayTraceParseIntoFon parses recording text into ReplayViewerState events
-// and manifest lines. Returns event count and last tick.
+// and manifest lines. Each # manifest line goes through
+// ReplayManifestParseIntoFon, which reads the recorded screen size and the
+// expected state hash. Returns event count and last tick.
 func ReplayTraceParseIntoFon(replayState *ReplayViewerState, rawText str) (parsedCount i32, lastTick i32) {
-	replayState.replayManifestText = sprintf("cxos_commit=%s tick_hz=60", cxostext.CxosBuildCommitHash)
+	replayState.replayManifestText = ""
+	replayState.replayRecordedWidth = 0
+	replayState.replayRecordedHeight = 0
+	replayState.replayExpectedStateHash = ""
 	replayState.replayEventCount = 0
 	replayState.replayTotalTicks = 0
 	var lines []cxostext.TextLine = cxostext.TextLinesFof(rawText)
@@ -16,7 +21,7 @@ func ReplayTraceParseIntoFon(replayState *ReplayViewerState, rawText str) (parse
 			continue
 		}
 		if string.ByteIndexOfFirstSubstring(line, "# manifest ") == 0 {
-			replayState.replayManifestText = string.SubstringByByteRange(line, 11, string.ByteLength(line))
+			ReplayManifestParseIntoFon(replayState, string.SubstringByByteRange(line, 11, string.ByteLength(line)))
 			continue
 		}
 		if string.ByteIndexOfFirstSubstring(line, "#") == 0 {
@@ -54,4 +59,7 @@ func ReplayTraceParseIntoFon(replayState *ReplayViewerState, rawText str) (parse
 	}
 	parsedCount = replayState.replayEventCount
 	replayState.replayTotalTicks = lastTick
+	if string.ByteLength(replayState.replayManifestText) == 0 {
+		replayState.replayManifestText = sprintf("cxos_commit=%s tick_hz=60", cxostext.CxosBuildCommitHash)
+	}
 }

@@ -24,7 +24,7 @@ func EditorWordJumpFon(editorFileDef *EditorFileDef, forward bool) {
 				skipping = true
 				continue
 			}
-			if !EditorIsWordByteFof(ui8.i32(lineBytes[column])) {
+			if !EditorWordByteFof(ui8.i32(lineBytes[column])) {
 				column++
 				skipping = true
 			}
@@ -43,7 +43,7 @@ func EditorWordJumpFon(editorFileDef *EditorFileDef, forward bool) {
 				wordRunning = true
 				continue
 			}
-			if EditorIsWordByteFof(ui8.i32(lineBytes[column])) {
+			if EditorWordByteFof(ui8.i32(lineBytes[column])) {
 				column++
 				wordRunning = true
 			}
@@ -63,7 +63,7 @@ func EditorWordJumpFon(editorFileDef *EditorFileDef, forward bool) {
 				skipping = true
 				continue
 			}
-			if !EditorIsWordByteFof(ui8.i32(lineBytes[column - 1])) {
+			if !EditorWordByteFof(ui8.i32(lineBytes[column - 1])) {
 				column--
 				skipping = true
 			}
@@ -74,7 +74,7 @@ func EditorWordJumpFon(editorFileDef *EditorFileDef, forward bool) {
 			if column <= 0 {
 				break
 			}
-			if EditorIsWordByteFof(ui8.i32(lineBytes[column - 1])) {
+			if EditorWordByteFof(ui8.i32(lineBytes[column - 1])) {
 				column--
 				wordRunning = true
 			}

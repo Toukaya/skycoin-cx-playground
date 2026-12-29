@@ -55,13 +55,13 @@ func ContextMasterTableDrawFon(renderState *cxosrender.RenderState, viewerState 
 				cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 0.95)
 				cxosrender.RenderRectangleWholePixelsFillFon(renderState, 6, rowY - 1, splitX - 12, 22)
 				cxosrender.RenderColorSetFon(1.0, 0.90, 0.50, 1.0)
-			} else if viewerState.importIsInbound[idx] {
+			} else if viewerState.importInboundFlags[idx] {
 				cxosrender.RenderColorSetFon(0.40, 0.95, 0.78, 1.0)
 			} else {
 				cxosrender.RenderColorSetFon(1.0, 0.82, 0.45, 1.0)
 			}
 			var dirWord str = "OUT"
-			if viewerState.importIsInbound[idx] {
+			if viewerState.importInboundFlags[idx] {
 				dirWord = "IN"
 			}
 			var line str = sprintf("%s -> %s %s", ContextPadRightFof(viewerState.importFromTexts[idx], 13), ContextPadRightFof(viewerState.importToTexts[idx], 13), dirWord)

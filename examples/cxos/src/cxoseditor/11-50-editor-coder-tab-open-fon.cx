@@ -1,0 +1,57 @@
+package cxoseditor
+
+import "cxostext"
+import "cxoswindow"
+import "sys/string"
+
+// EditorCoderTabOpenFon switches to an existing tab for filePath, or opens a
+// new tab without discarding unsaved changes in other open tabs.
+func EditorCoderTabOpenFon(editorFileDef *EditorFileDef, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, filePath cxostext.FilePath) {
+	EditorCoderSyncActiveTabFon(editorFileDef)
+	for tabIndex := 0; tabIndex < len(editorFileDef.editorCoderTabs); tabIndex++ {
+		if string.EqualityByByteValue(editorFileDef.editorCoderTabs[tabIndex].tabFilePath.filePathText, filePath.filePathText) {
+			EditorCoderTabApplyFon(editorFileDef, windowState, windowGid, tabIndex)
+			return
+		}
+	}
+	var readResult cxostext.FileResult = cxostext.FileReadFof(filePath)
+	if readResult.fileErrorCode != cxostext.FileErrorCodeNone {
+		editorFileDef.editorNoticeText = readResult.fileErrorText
+		cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+		return
+	}
+	if string.ByteLength(readResult.fileText) > EditorFileSizeMax {
+		editorFileDef.editorNoticeText = "the file is too large, up to 100 KB"
+		cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+		return
+	}
+	var loadedLines []cxostext.TextLine = cxostext.TextLinesFof(readResult.fileText)
+	if len(loadedLines) == 0 {
+		loadedLines = append(loadedLines, cxostext.TextLine{})
+	}
+	var newTab EditorCoderTabDef = EditorCoderTabDef{
+		tabFilePath: filePath,
+		tabLines: loadedLines,
+		tabCursorLineIndex: 0,
+		tabCursorColumn: 0,
+		tabFirstLineIndex: 0,
+		tabFirstColumn: 0,
+		tabUnsaved: false,
+	}
+	// Up to EditorCoderTabCap tabs fit in the strip. A file opened with the strip
+	// full takes the place of the active tab when that tab is saved.
+	var slotIndex i32 = len(editorFileDef.editorCoderTabs)
+	if slotIndex >= EditorCoderTabCap {
+		slotIndex = editorFileDef.editorCoderActiveTabIndex
+		if editorFileDef.editorCoderTabs[slotIndex].tabUnsaved {
+			editorFileDef.editorNoticeText = "tabs full, save a tab or click its x first"
+			cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+			return
+		}
+		editorFileDef.editorCoderTabs[slotIndex] = newTab
+	} else {
+		editorFileDef.editorCoderTabs = append(editorFileDef.editorCoderTabs, newTab)
+	}
+	EditorCoderTabApplyFon(editorFileDef, windowState, windowGid, slotIndex)
+	cxostext.PageLogLinePrintFon(sprintf("editor open ~/%s", filePath.filePathText))
+}

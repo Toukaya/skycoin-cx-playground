@@ -3,8 +3,8 @@ package cxoscontext
 import "cxosrender"
 
 // ContextChipDrawFon draws one filter or direction pill in Row 2.
-func ContextChipDrawFon(renderState *cxosrender.RenderState, x i32, y i32, w i32, label str, active bool, isFilterChip bool) {
-	if isFilterChip {
+func ContextChipDrawFon(renderState *cxosrender.RenderState, x i32, y i32, w i32, label str, active bool, filterChip bool) {
+	if filterChip {
 		cxosrender.RenderColorSetFon(0.20, 0.12, 0.30, 0.95)
 		cxosrender.RenderRectangleWholePixelsFillFon(renderState, x, y, w, 20)
 		cxosrender.RenderColorSetFon(0.75, 0.55, 0.92, 1.0)

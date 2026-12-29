@@ -8,6 +8,13 @@ type ReplayViewerState struct {
 	replayOpenedName str
 	replayManifestText str
 	replayHashText str
+	// The screen size recorded in the # manifest line of the opened trace, 0
+	// when the trace holds no screen=WxH.
+	replayRecordedWidth i32
+	replayRecordedHeight i32
+	// The state hash the # manifest line of the opened trace expects, "" when
+	// the trace holds no state_hash=<hex>.
+	replayExpectedStateHash str
 	replayEventTicks [256]i32
 	replayEventKinds [256]str
 	replayEventDetails [256]str
@@ -21,4 +28,7 @@ type ReplayViewerState struct {
 	replayVerifyRequested bool
 	replayVerifyText str
 	replayNoticeText str
+	// replayLoaded turns true when ~/replays was read for the first open of the
+	// REPLAY window. It stays false through the boot, so the boot reads nothing.
+	replayLoaded bool
 }

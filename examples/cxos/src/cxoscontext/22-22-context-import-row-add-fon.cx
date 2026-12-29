@@ -1,7 +1,7 @@
 package cxoscontext
 
 // ContextImportRowAddFon appends one filtered From -> To import edge row.
-func ContextImportRowAddFon(viewerState *ContextViewerState, fromText str, toText str, rawTarget str, sourceCtxIdx i32, targetCtxIdx i32, isInbound bool) {
+func ContextImportRowAddFon(viewerState *ContextViewerState, fromText str, toText str, rawTarget str, sourceCtxIdx i32, targetCtxIdx i32, edgeInbound bool) {
 	if viewerState.importRowCount >= ContextRelationRowCap {
 		return
 	}
@@ -11,6 +11,6 @@ func ContextImportRowAddFon(viewerState *ContextViewerState, fromText str, toTex
 	viewerState.importRawTargets[idx] = rawTarget
 	viewerState.importSourceCtxIndexes[idx] = sourceCtxIdx
 	viewerState.importTargetCtxIndexes[idx] = targetCtxIdx
-	viewerState.importIsInbound[idx] = isInbound
+	viewerState.importInboundFlags[idx] = edgeInbound
 	viewerState.importRowCount++
 }

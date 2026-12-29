@@ -2,8 +2,13 @@ package cxosreplay
 
 import "cxoswindow"
 
-// ReplaySystemUpdateFon advances deterministic step playback when playing.
+// ReplaySystemUpdateFon loads ~/replays on the first open of the REPLAY window,
+// then advances deterministic step playback when playing.
 func ReplaySystemUpdateFon(replayState *ReplayViewerState, windowState *cxoswindow.WindowState, tickNumber i32) {
+	if !replayState.replayLoaded {
+		ReplayFirstOpenLoadFon(replayState, windowState)
+		return
+	}
 	if !replayState.replayPlaying || replayState.replayEventCount <= 0 {
 		return
 	}

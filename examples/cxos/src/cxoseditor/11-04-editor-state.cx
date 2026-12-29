@@ -12,10 +12,6 @@ type EditorState struct {
 	editorOpenRequestPath cxostext.FilePath
 	// The text that Ctrl+C and Ctrl+X wrote and Ctrl+V pastes.
 	editorClipboardText str
-	// Multi-file tabs for the SUBLIME workspace window.
-	editorSublimeTabs [8]EditorSublimeTabDef
-	editorSublimeTabCount i32
-	editorSublimeActiveTabIndex i32
 	// Active scrollbar/minimap drag target (0=none, 1=scrollbar, 2=minimap, 3=sidebar).
 	editorScrollDragGid cxoswindow.WindowGid
 	editorScrollDragMode i32

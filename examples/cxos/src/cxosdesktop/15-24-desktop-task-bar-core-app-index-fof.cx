@@ -14,9 +14,9 @@ func DesktopTaskBarCoreAppIndexFof(coreIndex i32) (appIndex i32) {
 	if coreIndex == 0 {
 		appIndex = cxoswindow.AppIndexTerm
 	} else if coreIndex == 1 {
-		appIndex = cxoswindow.AppIndexSublime
+		appIndex = cxoswindow.AppIndexCoder
 	} else if coreIndex == 2 {
-		appIndex = cxoswindow.AppIndexNano
+		appIndex = cxoswindow.AppIndexPad
 	} else if coreIndex == 3 {
 		appIndex = cxoswindow.AppIndexVault
 	} else if coreIndex == 4 {

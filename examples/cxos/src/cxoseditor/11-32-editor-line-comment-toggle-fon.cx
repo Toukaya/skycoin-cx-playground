@@ -4,9 +4,9 @@ import "cxostext"
 import "sys/string"
 
 // EditorLineCommentToggleFon puts // before the text of the current line, or
-// takes it away again. The indent of the line stays where it is.
+// takes it away again. The indent of the line stays where it is. The edit
+// changes one line, so the undo state records that line alone.
 func EditorLineCommentToggleFon(editorFileDef *EditorFileDef) {
-	EditorSnapshotPushFon(editorFileDef)
 	var lineIndex i32 = editorFileDef.editorCursorLineIndex
 	var lineText str = editorFileDef.editorLines[lineIndex].textLineText
 	var indentCount i32 = EditorLeadingSpaceCountFof(lineText)
@@ -23,5 +23,6 @@ func EditorLineCommentToggleFon(editorFileDef *EditorFileDef) {
 	} else {
 		newRestText = sprintf("// %s", restText)
 	}
+	EditorLineUndoPushFon(editorFileDef, lineIndex, sprintf("%s%s", indentText, newRestText), lineIndex, editorFileDef.editorCursorColumn)
 	EditorLineReplaceFon(editorFileDef, lineIndex, 1, []cxostext.TextLine{cxostext.TextLine{textLineText: sprintf("%s%s", indentText, newRestText)}})
 }

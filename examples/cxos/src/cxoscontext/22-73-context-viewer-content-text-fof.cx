@@ -5,8 +5,10 @@ import "sys/string"
 // ContextViewerContentTextFof projects the whole viewer state as text, so an
 // LLM or control client observes the relation explorer, the snapshot lines,
 // the workflow log and the UI elements without a screenshot. Two runs with
-// the same commands produce byte-identical text.
+// the same commands produce byte-identical text. A client can ask for the text
+// before the window drew, so the function loads the disk fixtures first.
 func ContextViewerContentTextFof(viewerState *ContextViewerState) (contentText str) {
+	ContextFixturesLoadFon(viewerState)
 	contentText = ContextTitleTextFof(viewerState)
 	contentText = sprintf("%s\nrelations (focus %s):", contentText, ContextFocusTextFof(viewerState))
 	if viewerState.relationRowCount == 0 {

@@ -6,7 +6,7 @@ import "cxoswindow"
 // open sidebar take their columns away from it.
 func EditorColumnCountFof(windowDef *cxoswindow.WindowDef, sidebarOpen bool) (columnCount i32) {
 	var rightMargin i32 = 2 * EditorTextLeft
-	if windowDef.windowAppIndex == cxoswindow.AppIndexSublime {
+	if windowDef.windowAppIndex == cxoswindow.AppIndexCoder {
 		rightMargin = rightMargin + EditorMinimapWidth
 	}
 	columnCount = (windowDef.windowWidth - rightMargin) / EditorColumnWidth - EditorGutterColumns

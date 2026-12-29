@@ -61,10 +61,10 @@ func EditorControlKeyPressFon(editorState *EditorState, editorFileDef *EditorFil
 		EditorLineCommentToggleFon(editorFileDef)
 	} else if keyCode == cxostext.KeyCodeLetterB {
 		EditorSidebarToggleFon(editorFileDef, windowState, windowGid)
-	} else if keyCode == cxostext.KeyCodeLetterW && windowState.windowMgn.windowDefs[windowGid.windowIndex].windowAppIndex == cxoswindow.AppIndexSublime {
-		EditorSublimeTabCloseFon(editorState, editorFileDef, windowState, windowGid, editorState.editorSublimeActiveTabIndex)
-	} else if keyCode == cxostext.KeyCodeTab && windowState.windowMgn.windowDefs[windowGid.windowIndex].windowAppIndex == cxoswindow.AppIndexSublime && editorState.editorSublimeTabCount > 1 {
-		EditorSublimeTabSwitchFon(editorState, editorFileDef, windowState, windowGid, (editorState.editorSublimeActiveTabIndex + 1) % editorState.editorSublimeTabCount)
+	} else if keyCode == cxostext.KeyCodeLetterW && windowState.windowMgn.windowDefs[windowGid.windowIndex].windowAppIndex == cxoswindow.AppIndexCoder {
+		EditorCoderTabCloseFon(editorFileDef, windowState, windowGid, editorFileDef.editorCoderActiveTabIndex)
+	} else if keyCode == cxostext.KeyCodeTab && windowState.windowMgn.windowDefs[windowGid.windowIndex].windowAppIndex == cxoswindow.AppIndexCoder && len(editorFileDef.editorCoderTabs) > 1 {
+		EditorCoderTabSwitchFon(editorFileDef, windowState, windowGid, (editorFileDef.editorCoderActiveTabIndex + 1) % len(editorFileDef.editorCoderTabs))
 	} else if keyCode == cxostext.KeyCodeArrowLeft || keyCode == cxostext.KeyCodeArrowRight {
 		editorFileDef.editorSelectActive = false
 		EditorWordJumpFon(editorFileDef, keyCode == cxostext.KeyCodeArrowRight)

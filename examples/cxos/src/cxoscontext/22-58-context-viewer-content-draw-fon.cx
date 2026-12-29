@@ -6,7 +6,10 @@ import "cxoswindow"
 // ContextViewerContentDrawFon draws the kcg-code-explorer 4-row layout:
 // Row 1: flat tabs; Row 2: filter/direction chips; Row 3: master table +
 // object inspector (or wide-right projection); Row 4: workflow toolbar/prompt.
+// It runs the lazy-load trigger first, so the first frame of an opened window
+// already draws the loaded viewer.
 func ContextViewerContentDrawFon(renderState *cxosrender.RenderState, viewerState *ContextViewerState, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid) {
+	ContextSystemUpdateFon(viewerState, windowState)
 	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
 	var w i32 = windowDef.windowWidth
 	var h i32 = windowDef.windowHeight

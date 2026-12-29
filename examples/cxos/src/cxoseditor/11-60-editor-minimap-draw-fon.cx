@@ -5,7 +5,7 @@ import "cxoswindow"
 import "sys/string"
 
 // EditorMinimapDrawFon renders a pure-CX right-side code minimap and scrollbar
-// track for the SUBLIME window with exact proportional thumb and viewport math.
+// track for the CODER window with exact proportional thumb and viewport math.
 func EditorMinimapDrawFon(renderState *cxosrender.RenderState, editorFileDef *EditorFileDef, windowDef *cxoswindow.WindowDef, rowCount i32) {
 	var mapLeft i32 = windowDef.windowWidth - EditorMinimapWidth
 	var mapTop i32 = EditorTextTopFof(windowDef) - 4

@@ -5,8 +5,10 @@ import "sys/string"
 
 // ContextViewerMousePressFon handles clicks on Row 1 tabs, Row 2 filter/dir
 // chips, Row 3 master table / inspector buttons / projection list, and Row 4
-// bottom workflow toolbar + command prompt.
+// bottom workflow toolbar + command prompt. A click can reach the window before
+// its first draw, so the function runs the lazy-load trigger first.
 func ContextViewerMousePressFon(viewerState *ContextViewerState, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, contentX i32, contentY i32) {
+	ContextSystemUpdateFon(viewerState, windowState)
 	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
 	var windowY i32 = contentY + cxoswindow.WindowTitleBarHeight
 	var botTop i32 = windowDef.windowHeight - ContextBottomBarHeight

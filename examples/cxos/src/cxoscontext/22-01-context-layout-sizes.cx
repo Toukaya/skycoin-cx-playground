@@ -1,14 +1,9 @@
 package cxoscontext
 
-// The layout of the CONTEXT window, sized for crisp scale-2 (12x16) text in
-// both the left relation explorer and the right snapshot viewer.
-const ContextRowLeft = 8
-const ContextRowWidth = 296
-const ContextRowHeight = 22
-const ContextLeftPaneWidth = 308
-const ContextFirstRowTop = 80
+// The layout of the snapshot body on PROJECTION and of the workflow bar at the
+// bottom of the CONTEXT window. ContextShownRowCount is the line count that
+// PageUp, PageDown and the scroll clamp of the body work with.
 const ContextShownRowCount = 17
-const ContextBodyLeft = 320
 const ContextBodyRowHeight = 20
 const ContextBottomBarHeight = 62
 

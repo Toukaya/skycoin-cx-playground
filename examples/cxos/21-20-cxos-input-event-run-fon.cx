@@ -35,7 +35,7 @@ func CxosInputEventRunFon(cxosState *CxosState, inputEvent InputEvent) {
 			var focusedGid cxoswindow.WindowGid = cxoswindow.WindowFocusedGidFof(windowState, cxoswindow.DeskCodeDeepline)
 			if cxoswindow.WindowGidLiveFof(windowState, focusedGid) {
 				var focusedAppIndex i32 = windowState.windowMgn.windowDefs[focusedGid.windowIndex].windowAppIndex
-				if focusedAppIndex == cxoswindow.AppIndexEditor || focusedAppIndex == cxoswindow.AppIndexSublime || focusedAppIndex == cxoswindow.AppIndexNano {
+				if focusedAppIndex == cxoswindow.AppIndexEditor || focusedAppIndex == cxoswindow.AppIndexCoder || focusedAppIndex == cxoswindow.AppIndexPad {
 					var editorFileDef *cxoseditor.EditorFileDef = &cxosState.editorState.editorFileDefs[focusedGid.windowIndex]
 					if editorFileDef.editorPathPurposeCode != cxoseditor.EditorPathPurposeCodeNone || editorFileDef.editorSidebarFocus {
 						AppKeyPressFon(cxosState, focusedGid, inputEvent.inputEventKeyCode, inputEvent.inputEventModifierKeyBits)
@@ -53,7 +53,7 @@ func CxosInputEventRunFon(cxosState *CxosState, inputEvent InputEvent) {
 			var focusedGid cxoswindow.WindowGid = cxoswindow.WindowFocusedGidFof(windowState, cxoswindow.DeskCodeDeepline)
 			if cxoswindow.WindowGidLiveFof(windowState, focusedGid) {
 				var focusedAppIndex i32 = windowState.windowMgn.windowDefs[focusedGid.windowIndex].windowAppIndex
-				if focusedAppIndex == cxoswindow.AppIndexEditor || focusedAppIndex == cxoswindow.AppIndexSublime || focusedAppIndex == cxoswindow.AppIndexNano || focusedAppIndex == cxoswindow.AppIndexContext || focusedAppIndex == cxoswindow.AppIndexReplay {
+				if focusedAppIndex == cxoswindow.AppIndexEditor || focusedAppIndex == cxoswindow.AppIndexCoder || focusedAppIndex == cxoswindow.AppIndexPad || focusedAppIndex == cxoswindow.AppIndexContext || focusedAppIndex == cxoswindow.AppIndexReplay {
 					AppKeyPressFon(cxosState, focusedGid, inputEvent.inputEventKeyCode, inputEvent.inputEventModifierKeyBits)
 					return
 				}
@@ -92,7 +92,7 @@ func CxosInputEventRunFon(cxosState *CxosState, inputEvent InputEvent) {
 		}
 		if cxoswindow.WindowGidLiveFof(windowState, scrollGid) {
 			var scrollAppIndex i32 = windowState.windowMgn.windowDefs[scrollGid.windowIndex].windowAppIndex
-			if scrollAppIndex == cxoswindow.AppIndexEditor || scrollAppIndex == cxoswindow.AppIndexSublime || scrollAppIndex == cxoswindow.AppIndexNano {
+			if scrollAppIndex == cxoswindow.AppIndexEditor || scrollAppIndex == cxoswindow.AppIndexCoder || scrollAppIndex == cxoswindow.AppIndexPad {
 				cxoseditor.EditorMouseScrollFon(&cxosState.editorState, windowState, scrollGid, screenState.screenMouseX, screenState.screenMouseY, inputEvent.inputEventY)
 			} else if scrollAppIndex == cxoswindow.AppIndexContext {
 				cxoscontext.ContextViewerMouseScrollFon(&cxosState.contextState, windowState, scrollGid, screenState.screenMouseX, inputEvent.inputEventY)

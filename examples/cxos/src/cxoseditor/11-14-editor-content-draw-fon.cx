@@ -8,7 +8,7 @@ import "sys/string"
 func EditorContentDrawFon(renderState *cxosrender.RenderState, editorState *EditorState, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid) {
 	var editorFileDef *EditorFileDef = &editorState.editorFileDefs[windowGid.windowIndex]
 	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
-	var isSublime bool = windowDef.windowAppIndex == cxoswindow.AppIndexSublime
+	var coderWindow bool = windowDef.windowAppIndex == cxoswindow.AppIndexCoder
 	var rowCount i32 = EditorRowCountFof(windowDef)
 	var columnCount i32 = EditorColumnCountFof(windowDef, editorFileDef.editorSidebarOpen)
 	var textTop i32 = EditorTextTopFof(windowDef)
@@ -52,13 +52,13 @@ func EditorContentDrawFon(renderState *cxosrender.RenderState, editorState *Edit
 			var entryText str = cxosrender.RenderTextCutToColumnsFof(rawName, EditorSidebarColumns - 3)
 			var rowY i32 = listTop + visibleRow * EditorRowHeight
 			var joinedPath cxostext.FilePath = cxostext.FilePathJoinedFof(editorFileDef.editorSidebarFolderPath, rawName)
-			var isOpenedFile bool = !cxostext.TextEndsWithFof(rawName, "/") && string.EqualityByByteValue(joinedPath.filePathText, editorFileDef.editorFilePath.filePathText)
+			var entryFileOpened bool = !cxostext.TextEndsWithFof(rawName, "/") && string.EqualityByByteValue(joinedPath.filePathText, editorFileDef.editorFilePath.filePathText)
 			if entryIndex == editorFileDef.editorSidebarSelectedIndex {
 				cxosrender.RenderColorSetFon(0.12, 0.32, 0.52, 0.95)
 				cxosrender.RenderRectangleWholePixelsFillFon(renderState, 4, rowY - 2, sidebarWidth - 12, EditorRowHeight)
 				cxosrender.RenderColorSetFon(1.0, 0.90, 0.50, 1.0)
 				cxosrender.RenderTextWholePixelsDrawFon(renderState, cxostext.TextOneCharacterEachByteFof(sprintf("> %s", entryText)), 6, rowY + 1, 2)
-			} else if isOpenedFile {
+			} else if entryFileOpened {
 				cxosrender.RenderColorSetFon(0.06, 0.18, 0.30, 0.85)
 				cxosrender.RenderRectangleWholePixelsFillFon(renderState, 4, rowY - 2, sidebarWidth - 12, EditorRowHeight)
 				cxosrender.RenderColorSetFon(0.35, 0.95, 1.0, 1.0)
@@ -86,8 +86,8 @@ func EditorContentDrawFon(renderState *cxosrender.RenderState, editorState *Edit
 		cxosrender.RenderColorSetFon(0.14, 0.38, 0.58, 0.85)
 		cxosrender.RenderRectangleWholePixelsFillFon(renderState, sidebarWidth, sideTop, 1, sideHeight)
 	}
-	if isSublime {
-		EditorSublimeTabBarDrawFon(renderState, editorState, editorFileDef, windowDef, sidebarWidth)
+	if coderWindow {
+		EditorCoderTabBarDrawFon(renderState, editorFileDef, windowDef, sidebarWidth)
 	}
 	var fromLineIndex i32
 	var fromColumn i32
@@ -97,7 +97,7 @@ func EditorContentDrawFon(renderState *cxosrender.RenderState, editorState *Edit
 		fromLineIndex, fromColumn, toLineIndex, toColumn = EditorSelectionRangeFof(editorFileDef)
 	}
 	var codeAreaWidth i32 = windowDef.windowWidth - sidebarWidth - 2
-	if isSublime {
+	if coderWindow {
 		codeAreaWidth = codeAreaWidth - EditorMinimapWidth
 	}
 	for rowIndex := 0; rowIndex < rowCount && editorFileDef.editorFirstLineIndex + rowIndex < len(editorFileDef.editorLines); rowIndex++ {
@@ -139,7 +139,7 @@ func EditorContentDrawFon(renderState *cxosrender.RenderState, editorState *Edit
 			EditorLineSyntaxDrawFon(renderState, shownText, textLeft, rowTop)
 		}
 	}
-	if isSublime {
+	if coderWindow {
 		EditorMinimapDrawFon(renderState, editorFileDef, windowDef, rowCount)
 	}
 	var statusTop i32 = windowDef.windowHeight - EditorStatusHeight
@@ -149,14 +149,14 @@ func EditorContentDrawFon(renderState *cxosrender.RenderState, editorState *Edit
 	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 0, statusTop - 3, windowDef.windowWidth, 1)
 	var statusTail str = editorFileDef.editorNoticeText
 	if string.ByteLength(statusTail) == 0 {
-		if windowDef.windowAppIndex == cxoswindow.AppIndexNano {
+		if windowDef.windowAppIndex == cxoswindow.AppIndexPad {
 			statusTail = "^S Save  ^O Open  ^F Find  ^G Goto  ^Z Undo  ^K Cut  ^/ Comment"
 		} else {
 			statusTail = sprintf("lines %d", len(editorFileDef.editorLines))
 		}
 	}
 	var statusText str = sprintf("%d:%d  %s", editorFileDef.editorCursorLineIndex + 1, editorFileDef.editorCursorColumn + 1, statusTail)
-	if isSublime {
+	if coderWindow {
 		statusText = sprintf("Line %d, Column %d   %s", editorFileDef.editorCursorLineIndex + 1, editorFileDef.editorCursorColumn + 1, statusTail)
 	}
 	cxosrender.RenderColorSetFon(1.0, 0.8, 0.4, 1.0)
@@ -183,7 +183,7 @@ func EditorContentDrawFon(renderState *cxosrender.RenderState, editorState *Edit
 		}
 	}
 	var statusMaxCols i32 = windowDef.windowWidth / EditorColumnWidth - 4
-	if isSublime && editorFileDef.editorPathPurposeCode == EditorPathPurposeCodeNone {
+	if coderWindow && editorFileDef.editorPathPurposeCode == EditorPathPurposeCodeNone {
 		statusMaxCols = (windowDef.windowWidth - 220) / EditorColumnWidth
 		if statusMaxCols < 12 {
 			statusMaxCols = 12
