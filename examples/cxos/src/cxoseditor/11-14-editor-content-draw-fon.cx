@@ -8,10 +8,10 @@ import "sys/string"
 func EditorContentDrawFon(renderState *cxosrender.RenderState, editorState *EditorState, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid) {
 	var editorFileDef *EditorFileDef = &editorState.editorFileDefs[windowGid.windowIndex]
 	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
-	var coderWindow bool = windowDef.windowAppIndex == cxoswindow.AppIndexCoder
-	var rowCount i32 = EditorRowCountFof(windowDef)
-	var columnCount i32 = EditorColumnCountFof(windowDef, editorFileDef.editorSidebarOpen)
-	var textTop i32 = EditorTextTopFof(windowDef)
+	var workspaceWindow bool = EditorWorkspaceModeFof(windowDef, editorFileDef)
+	var rowCount i32 = EditorRowCountFof(windowDef, editorFileDef)
+	var columnCount i32 = EditorColumnCountFof(windowDef, editorFileDef)
+	var textTop i32 = EditorTextTopFof(windowDef, editorFileDef)
 	var sidebarWidth i32
 	var textLeft i32 = EditorTextLeft + EditorGutterColumns * EditorColumnWidth
 	if editorFileDef.editorSidebarOpen {
@@ -86,8 +86,8 @@ func EditorContentDrawFon(renderState *cxosrender.RenderState, editorState *Edit
 		cxosrender.RenderColorSetFon(0.14, 0.38, 0.58, 0.85)
 		cxosrender.RenderRectangleWholePixelsFillFon(renderState, sidebarWidth, sideTop, 1, sideHeight)
 	}
-	if coderWindow {
-		EditorCoderTabBarDrawFon(renderState, editorFileDef, windowDef, sidebarWidth)
+	if workspaceWindow {
+		EditorTabBarDrawFon(renderState, editorFileDef, windowDef, sidebarWidth)
 	}
 	var fromLineIndex i32
 	var fromColumn i32
@@ -97,7 +97,7 @@ func EditorContentDrawFon(renderState *cxosrender.RenderState, editorState *Edit
 		fromLineIndex, fromColumn, toLineIndex, toColumn = EditorSelectionRangeFof(editorFileDef)
 	}
 	var codeAreaWidth i32 = windowDef.windowWidth - sidebarWidth - 2
-	if coderWindow {
+	if workspaceWindow {
 		codeAreaWidth = codeAreaWidth - EditorMinimapWidth
 	}
 	for rowIndex := 0; rowIndex < rowCount && editorFileDef.editorFirstLineIndex + rowIndex < len(editorFileDef.editorLines); rowIndex++ {
@@ -139,7 +139,7 @@ func EditorContentDrawFon(renderState *cxosrender.RenderState, editorState *Edit
 			EditorLineSyntaxDrawFon(renderState, shownText, textLeft, rowTop)
 		}
 	}
-	if coderWindow {
+	if workspaceWindow {
 		EditorMinimapDrawFon(renderState, editorFileDef, windowDef, rowCount)
 	}
 	var statusTop i32 = windowDef.windowHeight - EditorStatusHeight
@@ -149,14 +149,14 @@ func EditorContentDrawFon(renderState *cxosrender.RenderState, editorState *Edit
 	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 0, statusTop - 3, windowDef.windowWidth, 1)
 	var statusTail str = editorFileDef.editorNoticeText
 	if string.ByteLength(statusTail) == 0 {
-		if windowDef.windowAppIndex == cxoswindow.AppIndexPad {
+		if windowDef.windowAppIndex == cxoswindow.AppIndexTedit {
 			statusTail = "^S Save  ^O Open  ^F Find  ^G Goto  ^Z Undo  ^K Cut  ^/ Comment"
 		} else {
 			statusTail = sprintf("lines %d", len(editorFileDef.editorLines))
 		}
 	}
 	var statusText str = sprintf("%d:%d  %s", editorFileDef.editorCursorLineIndex + 1, editorFileDef.editorCursorColumn + 1, statusTail)
-	if coderWindow {
+	if workspaceWindow {
 		statusText = sprintf("Line %d, Column %d   %s", editorFileDef.editorCursorLineIndex + 1, editorFileDef.editorCursorColumn + 1, statusTail)
 	}
 	cxosrender.RenderColorSetFon(1.0, 0.8, 0.4, 1.0)
@@ -183,7 +183,7 @@ func EditorContentDrawFon(renderState *cxosrender.RenderState, editorState *Edit
 		}
 	}
 	var statusMaxCols i32 = windowDef.windowWidth / EditorColumnWidth - 4
-	if coderWindow && editorFileDef.editorPathPurposeCode == EditorPathPurposeCodeNone {
+	if workspaceWindow && editorFileDef.editorPathPurposeCode == EditorPathPurposeCodeNone {
 		statusMaxCols = (windowDef.windowWidth - 220) / EditorColumnWidth
 		if statusMaxCols < 12 {
 			statusMaxCols = 12

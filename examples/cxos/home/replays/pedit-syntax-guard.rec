@@ -1,4 +1,4 @@
-# manifest cxos_commit=5cf015c tick_hz=60 screen=1024x768 state_hash=08322fd48e70208b case=pedit-syntax-guard
+# manifest cxos_commit=5cf015c tick_hz=60 screen=1024x768 state_hash=9212181c87f3a21a case=pedit-syntax-guard
 # F1 (TERM): pedit list-ops; pedit replace-line readme.txt 2 a([)] breaks the bracket balance, so the guard
 # prints PEDIT REJECT and keeps the disk; cat readme.txt prints the unchanged file; git log is blocked in the sandbox
 2 key 257 0

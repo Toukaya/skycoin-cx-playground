@@ -3,7 +3,7 @@ package cxosdesktop
 import "cxoswindow"
 
 // DesktopLaunchMenuEntryAppIndexFof returns the app that the menu entry
-// entryIndex opens, or -1 for RESTART DEEPLINE, the entry after REPLAY. The table is written as a
+// entryIndex opens, or -1 for RESTART DEEPLINE. The table is written as a
 // function, because this build reads a package []i32 table back as zeros.
 func DesktopLaunchMenuEntryAppIndexFof(entryIndex i32) (appIndex i32) {
 	appIndex = -1
@@ -28,10 +28,8 @@ func DesktopLaunchMenuEntryAppIndexFof(entryIndex i32) (appIndex i32) {
 	} else if entryIndex == 9 {
 		appIndex = cxoswindow.AppIndexContext
 	} else if entryIndex == 10 {
-		appIndex = cxoswindow.AppIndexCoder
+		appIndex = cxoswindow.AppIndexTedit
 	} else if entryIndex == 11 {
-		appIndex = cxoswindow.AppIndexPad
-	} else if entryIndex == 12 {
 		appIndex = cxoswindow.AppIndexReplay
 	}
 }

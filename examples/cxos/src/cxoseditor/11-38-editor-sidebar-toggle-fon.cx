@@ -9,6 +9,7 @@ func EditorSidebarToggleFon(editorFileDef *EditorFileDef, windowState *cxoswindo
 	editorFileDef.editorSidebarOpen = !editorFileDef.editorSidebarOpen
 	editorFileDef.editorSidebarFocus = editorFileDef.editorSidebarOpen
 	if !editorFileDef.editorSidebarOpen {
+		cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
 		return
 	}
 	editorFileDef.editorSidebarFolderPath = cxostext.FilePath{}

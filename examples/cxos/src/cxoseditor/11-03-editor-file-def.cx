@@ -37,10 +37,10 @@ type EditorFileDef struct {
 	editorUndoCount i32
 	editorRedoDefs [32]EditorUndoDef
 	editorRedoCount i32
-	// The open file tabs of a CODER window and the index of the tab it shows.
+	// The open file tabs of a EDITOR window and the index of the tab it shows.
 	// The slice grows when a tab opens, so it stays empty for the other editors.
-	editorCoderTabs []EditorCoderTabDef
-	editorCoderActiveTabIndex i32
+	editorTabs []EditorTabDef
+	editorActiveTabIndex i32
 	// The folder list on the left while it is open, and whether it has the
 	// keyboard.
 	editorSidebarOpen bool

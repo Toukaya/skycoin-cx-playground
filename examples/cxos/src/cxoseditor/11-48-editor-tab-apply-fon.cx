@@ -3,13 +3,13 @@ package cxoseditor
 import "cxostext"
 import "cxoswindow"
 
-// EditorCoderTabApplyFon copies tabIndex into editorFileDef as the active buffer.
-func EditorCoderTabApplyFon(editorFileDef *EditorFileDef, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, tabIndex i32) {
-	if tabIndex < 0 || tabIndex >= len(editorFileDef.editorCoderTabs) {
+// EditorTabApplyFon copies tabIndex into editorFileDef as the active buffer.
+func EditorTabApplyFon(editorFileDef *EditorFileDef, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, tabIndex i32) {
+	if tabIndex < 0 || tabIndex >= len(editorFileDef.editorTabs) {
 		return
 	}
-	editorFileDef.editorCoderActiveTabIndex = tabIndex
-	var tabDef *EditorCoderTabDef = &editorFileDef.editorCoderTabs[tabIndex]
+	editorFileDef.editorActiveTabIndex = tabIndex
+	var tabDef *EditorTabDef = &editorFileDef.editorTabs[tabIndex]
 	editorFileDef.editorFilePath = tabDef.tabFilePath
 	editorFileDef.editorLines = tabDef.tabLines
 	if len(editorFileDef.editorLines) == 0 {

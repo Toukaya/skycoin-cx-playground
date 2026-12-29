@@ -1,3 +1,3 @@
 package cxosdesktop
 
-var DesktopLaunchMenuEntryTexts []str = []str{"TERM      console", "VAULT     files", "PULSE     frame rate", "TRACE     relay map", "BEVELDESK retro demo", "ABOUT     DEEPLINE", "SKYCHAT   messages", "AGENT     helper", "EDITOR    text files", "CONTEXT   graph", "CODER     file tabs", "PAD       quick note", "REPLAY    TAS viewer", "RESTART DEEPLINE"}
+var DesktopLaunchMenuEntryTexts []str = []str{"TERM      console", "VAULT     files", "PULSE     frame rate", "TRACE     relay map", "BEVELDESK retro demo", "ABOUT     DEEPLINE", "SKYCHAT   messages", "AGENT     helper", "EDITOR    text editor", "CONTEXT   snapshot explorer", "TEDIT     terminal editor", "REPLAY    TAS viewer", "RESTART DEEPLINE"}

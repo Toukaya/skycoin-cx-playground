@@ -50,8 +50,8 @@ func EditorSidebarKeyPressFon(editorState *EditorState, editorFileDef *EditorFil
 			return
 		}
 		var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
-		if windowDef.windowAppIndex == cxoswindow.AppIndexCoder {
-			EditorCoderTabOpenFon(editorFileDef, windowState, windowGid, cxostext.FilePathJoinedFof(editorFileDef.editorSidebarFolderPath, entryName))
+		if windowDef.windowAppIndex == cxoswindow.AppIndexEditor {
+			EditorTabOpenFon(editorFileDef, windowState, windowGid, cxostext.FilePathJoinedFof(editorFileDef.editorSidebarFolderPath, entryName))
 			editorFileDef.editorSidebarFocus = false
 			return
 		}

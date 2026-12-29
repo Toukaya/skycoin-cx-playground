@@ -5,10 +5,10 @@ import "cxoswindow"
 import "sys/string"
 
 // EditorMinimapDrawFon renders a pure-CX right-side code minimap and scrollbar
-// track for the CODER window with exact proportional thumb and viewport math.
+// track for the EDITOR window with exact proportional thumb and viewport math.
 func EditorMinimapDrawFon(renderState *cxosrender.RenderState, editorFileDef *EditorFileDef, windowDef *cxoswindow.WindowDef, rowCount i32) {
 	var mapLeft i32 = windowDef.windowWidth - EditorMinimapWidth
-	var mapTop i32 = EditorTextTopFof(windowDef) - 4
+	var mapTop i32 = EditorTextTopFof(windowDef, editorFileDef) - 4
 	var mapHeight i32 = windowDef.windowHeight - EditorStatusHeight - mapTop - 4
 	if mapHeight < 20 {
 		return

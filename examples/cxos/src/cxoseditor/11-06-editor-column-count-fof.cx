@@ -2,15 +2,15 @@ package cxoseditor
 
 import "cxoswindow"
 
-// EditorColumnCountFof is the columns of the text viewport. The gutter and an
-// open sidebar take their columns away from it.
-func EditorColumnCountFof(windowDef *cxoswindow.WindowDef, sidebarOpen bool) (columnCount i32) {
+// EditorColumnCountFof is the columns of the text viewport. The gutter, an
+// open sidebar, and the workspace minimap take their columns away from it.
+func EditorColumnCountFof(windowDef *cxoswindow.WindowDef, editorFileDef *EditorFileDef) (columnCount i32) {
 	var rightMargin i32 = 2 * EditorTextLeft
-	if windowDef.windowAppIndex == cxoswindow.AppIndexCoder {
+	if EditorWorkspaceModeFof(windowDef, editorFileDef) {
 		rightMargin = rightMargin + EditorMinimapWidth
 	}
 	columnCount = (windowDef.windowWidth - rightMargin) / EditorColumnWidth - EditorGutterColumns
-	if sidebarOpen {
+	if editorFileDef.editorSidebarOpen {
 		columnCount = columnCount - EditorSidebarColumns
 	}
 	if columnCount < 8 {

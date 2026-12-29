@@ -38,7 +38,7 @@ func AppContentDrawFon(cxosState *CxosState, windowGid cxoswindow.WindowGid) {
 		cxosskychat.SkychatContentDrawFon(renderState, &cxosState.skychatState, windowState, windowGid)
 	} else if appIndex == cxoswindow.AppIndexAgent {
 		cxosagent.AgentContentDrawFon(renderState, &cxosState.agentState, windowState, windowGid)
-	} else if appIndex == cxoswindow.AppIndexEditor || appIndex == cxoswindow.AppIndexCoder || appIndex == cxoswindow.AppIndexPad {
+	} else if appIndex == cxoswindow.AppIndexEditor || appIndex == cxoswindow.AppIndexTedit {
 		cxoseditor.EditorContentDrawFon(renderState, &cxosState.editorState, windowState, windowGid)
 	} else if appIndex == cxoswindow.AppIndexContext {
 		cxoscontext.ContextViewerContentDrawFon(renderState, &cxosState.contextState, windowState, windowGid)

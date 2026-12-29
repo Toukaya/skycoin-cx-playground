@@ -10,17 +10,15 @@ func EditorTitleUpdateFon(editorFileDef *EditorFileDef, windowState *cxoswindow.
 	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
 	// The tab on screen keeps its changes in editorUnsaved alone, for example
 	// after ctrl+S, so its copy gets them before the copies of all tabs are read.
-	EditorCoderSyncActiveTabFon(editorFileDef)
+	EditorSyncActiveTabFon(editorFileDef)
 	var anyUnsaved bool = EditorAnyUnsavedFof(editorFileDef)
 	var fileName str = "new file"
 	if string.ByteLength(editorFileDef.editorFilePath.filePathText) > 0 {
 		fileName = sprintf("~/%s", editorFileDef.editorFilePath.filePathText)
 	}
 	var appLabel str = "EDITOR"
-	if windowDef.windowAppIndex == cxoswindow.AppIndexCoder {
-		appLabel = "CODER"
-	} else if windowDef.windowAppIndex == cxoswindow.AppIndexPad {
-		appLabel = "PAD"
+	if windowDef.windowAppIndex == cxoswindow.AppIndexTedit {
+		appLabel = "TEDIT"
 	}
 	var titleText str = sprintf("%s // %s", appLabel, fileName)
 	if anyUnsaved {

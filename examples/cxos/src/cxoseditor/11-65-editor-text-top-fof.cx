@@ -3,10 +3,10 @@ package cxoseditor
 import "cxoswindow"
 
 // EditorTextTopFof returns the Y top of the text viewport (below the tab bar
-// in CODER, unchanged in EDITOR and PAD).
-func EditorTextTopFof(windowDef *cxoswindow.WindowDef) (textTop i32) {
+// while workspace mode is active, unchanged in plain EDITOR and TEDIT).
+func EditorTextTopFof(windowDef *cxoswindow.WindowDef, editorFileDef *EditorFileDef) (textTop i32) {
 	textTop = EditorTextTop
-	if windowDef.windowAppIndex == cxoswindow.AppIndexCoder {
-		textTop = EditorTextTop + EditorCoderTabBarHeight
+	if EditorWorkspaceModeFof(windowDef, editorFileDef) {
+		textTop = EditorTextTop + EditorTabBarHeight
 	}
 }

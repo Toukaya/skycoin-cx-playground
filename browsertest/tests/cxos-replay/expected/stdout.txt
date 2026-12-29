@@ -56,8 +56,7 @@ bevel menu no bin note no
 window about ABOUT // DEEPLINE open no at 300 170
 window agent AGENT // controls this desktop open no at 340 230
 window context CONTEXT // viewer open no at 110 54
-window coder CODER // new file open no at 160 56
-window pad PAD // new file open no at 240 96
+window tedit TEDIT // new file open no at 240 96
 window replay REPLAY // TAS viewer open no at 190 74
 window this machine This Machine open no at 170 150
 window term TERM // console open yes at 150 64
@@ -92,11 +91,15 @@ vault 2 ~/ entry 1 of 4, preview 2 lines
 trace phase 2 HOME > OSLO > CAIRO
 editor ~/e.t cursor 1:2 unsaved yes
 EDITOR // * ~/e.t
-~/e.t dirty * L1:C2 of 2 lines sidebar closed focus text prompt none notice 
+~/e.t dirty * L1:C2 of 2 lines sidebar open focus text prompt none notice 
    1 | dX 
    2 | b
-coder ~/ cursor 1:1 unsaved no
-pad ~/ cursor 1:1 unsaved no
+sidebar > note.txt
+sidebar   notes/
+sidebar   readme.txt
+sidebar   replay.txt
+sidebar   sketch.txt
+tedit ~/ cursor 1:1 unsaved no
 skychat Starting the chat program. peer a input , 0 messages
 agent input 
 sketch color 2, saved ~/sketch.txt

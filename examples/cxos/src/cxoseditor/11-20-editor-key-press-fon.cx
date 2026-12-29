@@ -31,7 +31,7 @@ func EditorKeyPressFon(editorState *EditorState, windowState *cxoswindow.WindowS
 		return
 	}
 	// Ctrl+Home and Ctrl+End move over the whole file.
-	if !EditorCursorKeyPressFon(editorFileDef, EditorRowCountFof(windowDef), keyCode, modifierKeyBits) {
+	if !EditorCursorKeyPressFon(editorFileDef, EditorRowCountFof(windowDef, editorFileDef), keyCode, modifierKeyBits) {
 		EditorTextKeyPressFon(editorFileDef, keyCode, modifierKeyBits)
 	}
 	EditorCursorShowFon(editorFileDef, windowDef)

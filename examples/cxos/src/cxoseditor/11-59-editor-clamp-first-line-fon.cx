@@ -6,7 +6,7 @@ import "sys/string"
 // EditorClampFirstLineFon clamps editorFirstLineIndex to valid scroll bounds
 // and keeps the cursor within the visible viewport.
 func EditorClampFirstLineFon(editorFileDef *EditorFileDef, windowDef *cxoswindow.WindowDef, desiredFirstLine i32) {
-	var rowCount i32 = EditorRowCountFof(windowDef)
+	var rowCount i32 = EditorRowCountFof(windowDef, editorFileDef)
 	var lineCount i32 = len(editorFileDef.editorLines)
 	var maxFirst i32 = lineCount - rowCount
 	if maxFirst < 0 {

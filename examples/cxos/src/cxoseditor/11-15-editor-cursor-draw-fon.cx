@@ -16,5 +16,5 @@ func EditorCursorDrawFon(renderState *cxosrender.RenderState, editorState *Edito
 	var rowIndex i32 = editorFileDef.editorCursorLineIndex - editorFileDef.editorFirstLineIndex
 	var columnIndex i32 = editorFileDef.editorCursorColumn - editorFileDef.editorFirstColumn
 	cxosrender.RenderColorSetFon(0.4, 0.9, 1.0, 0.85)
-	cxosrender.RenderRectangleWholePixelsFillFon(renderState, windowDef.windowPositionX + EditorTextLeft + (cursorOffsetColumns + columnIndex) * EditorColumnWidth - 1, windowDef.windowPositionY + EditorTextTopFof(windowDef) + rowIndex * EditorRowHeight - 1, 2, 16)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, windowDef.windowPositionX + EditorTextLeft + (cursorOffsetColumns + columnIndex) * EditorColumnWidth - 1, windowDef.windowPositionY + EditorTextTopFof(windowDef, editorFileDef) + rowIndex * EditorRowHeight - 1, 2, 16)
 }

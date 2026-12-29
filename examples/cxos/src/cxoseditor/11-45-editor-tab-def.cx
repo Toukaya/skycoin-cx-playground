@@ -2,8 +2,8 @@ package cxoseditor
 
 import "cxostext"
 
-// EditorCoderTabDef stores one open file tab of the CODER window.
-type EditorCoderTabDef struct {
+// EditorTabDef stores one open file tab of the EDITOR window.
+type EditorTabDef struct {
 	tabFilePath cxostext.FilePath
 	tabLines []cxostext.TextLine
 	tabCursorLineIndex i32

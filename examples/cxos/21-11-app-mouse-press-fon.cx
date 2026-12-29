@@ -37,7 +37,7 @@ func AppMousePressFon(cxosState *CxosState, windowGid cxoswindow.WindowGid, cont
 		}
 	} else if appIndex == cxoswindow.AppIndexSkychat {
 		cxosskychat.SkychatMousePressFon(&cxosState.skychatState, windowState, contentX, contentY)
-	} else if appIndex == cxoswindow.AppIndexEditor || appIndex == cxoswindow.AppIndexCoder || appIndex == cxoswindow.AppIndexPad {
+	} else if appIndex == cxoswindow.AppIndexEditor || appIndex == cxoswindow.AppIndexTedit {
 		cxoseditor.EditorMousePressFon(&cxosState.editorState, windowState, windowGid, contentX, contentY)
 	} else if appIndex == cxoswindow.AppIndexAgent {
 		cxosagent.AgentMousePressFon(&cxosState.agentState, contentX, contentY)

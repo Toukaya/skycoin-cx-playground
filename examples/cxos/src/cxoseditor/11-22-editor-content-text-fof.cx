@@ -34,7 +34,7 @@ func EditorContentTextFof(editorState *EditorState, windowState *cxoswindow.Wind
 	}
 	contentText = windowDef.windowTitle.windowTitleText
 	contentText = sprintf("%s\n~/%s %s L%d:C%d of %d lines sidebar %s focus %s prompt %s notice %s", contentText, editorFileDef.editorFilePath.filePathText, dirtyText, editorFileDef.editorCursorLineIndex + 1, editorFileDef.editorCursorColumn + 1, len(editorFileDef.editorLines), sidebarText, focusText, promptText, editorFileDef.editorNoticeText)
-	var rowCount i32 = EditorRowCountFof(windowDef)
+	var rowCount i32 = EditorRowCountFof(windowDef, editorFileDef)
 	for rowIndex := 0; rowIndex < rowCount && editorFileDef.editorFirstLineIndex + rowIndex < len(editorFileDef.editorLines); rowIndex++ {
 		var lineIndex i32 = editorFileDef.editorFirstLineIndex + rowIndex
 		contentText = sprintf("%s\n%s | %s", contentText, EditorLineNumberTextFof(lineIndex + 1), editorFileDef.editorLines[lineIndex].textLineText)

@@ -29,7 +29,7 @@ func AppContentTextFof(cxosState *CxosState, windowGid cxoswindow.WindowGid) (co
 		contentText = cxosabout.AboutContentTextFof()
 	} else if appIndex == cxoswindow.AppIndexAgent {
 		contentText = cxosagent.AgentContentTextFof(&cxosState.agentState)
-	} else if appIndex == cxoswindow.AppIndexEditor || appIndex == cxoswindow.AppIndexCoder || appIndex == cxoswindow.AppIndexPad {
+	} else if appIndex == cxoswindow.AppIndexEditor || appIndex == cxoswindow.AppIndexTedit {
 		contentText = cxoseditor.EditorContentTextFof(&cxosState.editorState, windowState, windowGid)
 	} else if appIndex == cxoswindow.AppIndexContext {
 		contentText = cxoscontext.ContextViewerContentTextFof(&cxosState.contextState)

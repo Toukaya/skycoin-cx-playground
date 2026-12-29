@@ -41,7 +41,7 @@ func CxosStateSnapshotTextFof(cxosState *CxosState) (snapshotText str) {
 	snapshotText = sprintf("%strace phase %d %s\n", snapshotText, cxosState.traceState.traceLinkPhaseCode, cxostrace.TraceRouteTextFof(&cxosState.traceState))
 	for windowIndex := 0; windowIndex < len(windowState.windowMgn.windowDefs); windowIndex++ {
 		var printAppIndex i32 = windowState.windowMgn.windowDefs[windowIndex].windowAppIndex
-		var editorPrintWindow bool = printAppIndex == cxoswindow.AppIndexEditor || printAppIndex == cxoswindow.AppIndexCoder || printAppIndex == cxoswindow.AppIndexPad
+		var editorPrintWindow bool = printAppIndex == cxoswindow.AppIndexEditor || printAppIndex == cxoswindow.AppIndexTedit
 		if windowState.windowMgn.windowLive[windowIndex] && editorPrintWindow {
 			var fileDef *cxoseditor.EditorFileDef = &cxosState.editorState.editorFileDefs[windowIndex]
 			snapshotText = sprintf("%s%s ~/%s cursor %d:%d unsaved %s\n", snapshotText, windowState.windowMgn.windowDefs[windowIndex].windowAppName, fileDef.editorFilePath.filePathText, fileDef.editorCursorLineIndex + 1, fileDef.editorCursorColumn + 1, cxostext.YesNoTextFof(fileDef.editorUnsaved))

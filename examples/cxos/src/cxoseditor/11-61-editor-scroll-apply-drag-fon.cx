@@ -29,10 +29,10 @@ func EditorScrollApplyDragFon(editorFileDef *EditorFileDef, windowDef *cxoswindo
 		editorFileDef.editorSidebarFirstIndex = desiredSide
 		return
 	}
-	var mapTop i32 = EditorTextTopFof(windowDef) - 4
+	var mapTop i32 = EditorTextTopFof(windowDef, editorFileDef) - 4
 	var mapHeight i32 = windowDef.windowHeight - EditorStatusHeight - mapTop - 4
 	var lineCount i32 = len(editorFileDef.editorLines)
-	var rowCount i32 = EditorRowCountFof(windowDef)
+	var rowCount i32 = EditorRowCountFof(windowDef, editorFileDef)
 	if mapHeight < 1 || lineCount <= 0 {
 		return
 	}
