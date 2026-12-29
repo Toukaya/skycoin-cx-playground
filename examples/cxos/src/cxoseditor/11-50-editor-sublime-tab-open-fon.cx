@@ -1,0 +1,54 @@
+package cxoseditor
+
+import "cxostext"
+import "cxoswindow"
+import "sys/string"
+
+// EditorSublimeTabOpenFon switches to an existing tab for filePath, or opens a
+// new tab without discarding unsaved changes in other open tabs.
+func EditorSublimeTabOpenFon(editorState *EditorState, editorFileDef *EditorFileDef, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, filePath cxostext.FilePath) {
+	EditorSublimeSyncActiveTabFon(editorState, editorFileDef)
+	for tabIndex := 0; tabIndex < editorState.editorSublimeTabCount; tabIndex++ {
+		if string.EqualityByByteValue(editorState.editorSublimeTabs[tabIndex].tabFilePath.filePathText, filePath.filePathText) {
+			EditorSublimeTabApplyFon(editorState, editorFileDef, windowState, windowGid, tabIndex)
+			return
+		}
+	}
+	var readResult cxostext.FileResult = cxostext.FileReadFof(filePath)
+	if readResult.fileErrorCode != cxostext.FileErrorCodeNone {
+		editorFileDef.editorNoticeText = readResult.fileErrorText
+		cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+		return
+	}
+	if string.ByteLength(readResult.fileText) > EditorFileSizeMax {
+		editorFileDef.editorNoticeText = "the file is too large, up to 100 KB"
+		cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+		return
+	}
+	var loadedLines []cxostext.TextLine = cxostext.TextLinesFof(readResult.fileText)
+	if len(loadedLines) == 0 {
+		loadedLines = append(loadedLines, cxostext.TextLine{})
+	}
+	var slotIndex i32 = editorState.editorSublimeTabCount
+	if slotIndex >= EditorSublimeTabCap {
+		slotIndex = editorState.editorSublimeActiveTabIndex
+		if editorState.editorSublimeTabs[slotIndex].tabUnsaved {
+			editorFileDef.editorNoticeText = "tabs full, ctrl+S or ctrl+W first"
+			cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+			return
+		}
+	} else {
+		editorState.editorSublimeTabCount++
+	}
+	editorState.editorSublimeTabs[slotIndex] = EditorSublimeTabDef{
+		tabFilePath: filePath,
+		tabLines: loadedLines,
+		tabCursorLineIndex: 0,
+		tabCursorColumn: 0,
+		tabFirstLineIndex: 0,
+		tabFirstColumn: 0,
+		tabUnsaved: false,
+	}
+	EditorSublimeTabApplyFon(editorState, editorFileDef, windowState, windowGid, slotIndex)
+	cxostext.PageLogLinePrintFon(sprintf("editor open ~/%s", filePath.filePathText))
+}

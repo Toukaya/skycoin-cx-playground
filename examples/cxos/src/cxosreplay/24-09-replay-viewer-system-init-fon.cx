@@ -1,0 +1,10 @@
+package cxosreplay
+
+// ReplayViewerSystemInitFon populates ~/replays and opens the first trace.
+func ReplayViewerSystemInitFon(replayState *ReplayViewerState) {
+	replayState.replayListFocused = true
+	ReplayFolderRefreshFon(replayState)
+	if len(replayState.replayEntryNames) > 0 {
+		ReplayTraceLoadFon(replayState, replayState.replayEntryNames[0])
+	}
+}

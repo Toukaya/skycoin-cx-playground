@@ -1,0 +1,33 @@
+package cxoseditor
+
+import "cxostext"
+import "cxoswindow"
+
+// EditorSublimeTabCloseFon closes tabIndex if clean, keeping at least 1 tab.
+func EditorSublimeTabCloseFon(editorState *EditorState, editorFileDef *EditorFileDef, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, tabIndex i32) {
+	if tabIndex < 0 || tabIndex >= editorState.editorSublimeTabCount {
+		return
+	}
+	EditorSublimeSyncActiveTabFon(editorState, editorFileDef)
+	if editorState.editorSublimeTabs[tabIndex].tabUnsaved {
+		editorFileDef.editorNoticeText = "tab unsaved, ctrl+S saves"
+		cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+		return
+	}
+	if editorState.editorSublimeTabCount <= 1 {
+		editorState.editorSublimeTabs[0] = EditorSublimeTabDef{
+			tabLines: []cxostext.TextLine{cxostext.TextLine{textLineText: ""}},
+		}
+		EditorSublimeTabApplyFon(editorState, editorFileDef, windowState, windowGid, 0)
+		return
+	}
+	for moveIndex := tabIndex; moveIndex + 1 < editorState.editorSublimeTabCount; moveIndex++ {
+		editorState.editorSublimeTabs[moveIndex] = editorState.editorSublimeTabs[moveIndex + 1]
+	}
+	editorState.editorSublimeTabCount--
+	var nextIndex i32 = editorState.editorSublimeActiveTabIndex
+	if nextIndex >= editorState.editorSublimeTabCount {
+		nextIndex = editorState.editorSublimeTabCount - 1
+	}
+	EditorSublimeTabApplyFon(editorState, editorFileDef, windowState, windowGid, nextIndex)
+}

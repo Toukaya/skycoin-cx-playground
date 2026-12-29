@@ -1,0 +1,29 @@
+package cxoseditor
+
+import "cxostext"
+import "cxoswindow"
+
+// EditorSublimeTabApplyFon copies tabIndex into editorFileDef as the active buffer.
+func EditorSublimeTabApplyFon(editorState *EditorState, editorFileDef *EditorFileDef, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, tabIndex i32) {
+	if tabIndex < 0 || tabIndex >= editorState.editorSublimeTabCount {
+		return
+	}
+	editorState.editorSublimeActiveTabIndex = tabIndex
+	var tabDef *EditorSublimeTabDef = &editorState.editorSublimeTabs[tabIndex]
+	editorFileDef.editorFilePath = tabDef.tabFilePath
+	editorFileDef.editorLines = tabDef.tabLines
+	if len(editorFileDef.editorLines) == 0 {
+		editorFileDef.editorLines = []cxostext.TextLine{cxostext.TextLine{textLineText: ""}}
+	}
+	editorFileDef.editorCursorLineIndex = tabDef.tabCursorLineIndex
+	editorFileDef.editorCursorColumn = tabDef.tabCursorColumn
+	editorFileDef.editorFirstLineIndex = tabDef.tabFirstLineIndex
+	editorFileDef.editorFirstColumn = tabDef.tabFirstColumn
+	editorFileDef.editorUnsaved = tabDef.tabUnsaved
+	editorFileDef.editorSelectActive = false
+	editorFileDef.editorUndoCount = 0
+	editorFileDef.editorRedoCount = 0
+	editorFileDef.editorNoticeText = ""
+	EditorTitleUpdateFon(editorFileDef, windowState, windowGid)
+	cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+}

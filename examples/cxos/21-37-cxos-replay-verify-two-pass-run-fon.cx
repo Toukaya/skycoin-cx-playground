@@ -1,0 +1,83 @@
+package main
+
+import "cxostext"
+import "cxoswindow"
+import "cxosreplay"
+import "sys/string"
+
+// CxosReplayVerifyTwoPassRunFon fulfills an in-app REPLAY VERIFY 2x request by
+// feeding the opened recording into two independent headless CX OS engine runs,
+// restoring mutable fixture files between passes, and comparing the resulting
+// full CX OS state snapshots byte-for-byte.
+func CxosReplayVerifyTwoPassRunFon(cxosState *CxosState) {
+	global CxosReplaySimRunning
+	if CxosReplaySimRunning || !cxosState.replayState.replayVerifyRequested {
+		return
+	}
+	cxosState.replayState.replayVerifyRequested = false
+	var replayState *cxosreplay.ReplayViewerState = &cxosState.replayState
+	var replayGid cxoswindow.WindowGid = cxosState.windowState.windowAppGids[cxoswindow.AppIndexReplay]
+	cxoswindow.WindowRedrawRequestFon(&cxosState.windowState, replayGid)
+	if string.ByteLength(replayState.replayOpenedName) == 0 {
+		replayState.replayVerifyText = "VERIFY FAIL: no trace loaded"
+		replayState.replayNoticeText = replayState.replayVerifyText
+		return
+	}
+	var tracePath cxostext.FilePath = cxostext.FilePath{filePathText: sprintf("replays/%s", replayState.replayOpenedName)}
+	var readResult cxostext.FileResult = cxostext.FileReadFof(tracePath)
+	if readResult.fileErrorCode != cxostext.FileErrorCodeNone {
+		replayState.replayVerifyText = "VERIFY FAIL: cannot read trace"
+		replayState.replayNoticeText = replayState.replayVerifyText
+		return
+	}
+	// Snapshot mutable home files touched by traces so Pass 1 and Pass 2 start
+	// from identical disk state and live files are preserved afterward.
+	var readmePath cxostext.FilePath = cxostext.FilePath{filePathText: "readme.txt"}
+	var readmeBackup cxostext.FileResult = cxostext.FileReadFof(readmePath)
+	var violPath cxostext.FilePath = cxostext.FilePath{filePathText: "contexts/violations.txt"}
+	var violBackup cxostext.FileResult = cxostext.FileReadFof(violPath)
+	CxosReplaySimRunning = true
+	var ok1 bool
+	var state1 str
+	var err1 str
+	ok1, state1, err1 = CxosReplayHeadlessOnceFon(readResult.fileText, 1024, 768)
+	var restoreResult cxostext.FileResult
+	if readmeBackup.fileErrorCode == cxostext.FileErrorCodeNone {
+		restoreResult = cxostext.FileWriteFon(readmePath, readmeBackup.fileText)
+	}
+	if violBackup.fileErrorCode == cxostext.FileErrorCodeNone {
+		restoreResult = cxostext.FileWriteFon(violPath, violBackup.fileText)
+	}
+	var ok2 bool
+	var state2 str
+	var err2 str
+	if ok1 {
+		ok2, state2, err2 = CxosReplayHeadlessOnceFon(readResult.fileText, 1024, 768)
+		if readmeBackup.fileErrorCode == cxostext.FileErrorCodeNone {
+			restoreResult = cxostext.FileWriteFon(readmePath, readmeBackup.fileText)
+		}
+		if violBackup.fileErrorCode == cxostext.FileErrorCodeNone {
+			restoreResult = cxostext.FileWriteFon(violPath, violBackup.fileText)
+		}
+	}
+	CxosReplaySimRunning = false
+	if !ok1 {
+		replayState.replayVerifyText = sprintf("2x REPLAY FAIL (pass 1): %s", err1)
+		replayState.replayNoticeText = replayState.replayVerifyText
+		return
+	}
+	if !ok2 {
+		replayState.replayVerifyText = sprintf("2x REPLAY FAIL (pass 2): %s", err2)
+		replayState.replayNoticeText = replayState.replayVerifyText
+		return
+	}
+	var stateHash1 str = cxosreplay.ReplayHashTextFof(state1)
+	var stateHash2 str = cxosreplay.ReplayHashTextFof(state2)
+	if string.EqualityByByteValue(state1, state2) && string.EqualityByByteValue(stateHash1, stateHash2) {
+		replayState.replayVerifyText = sprintf("2x REPLAY PASS state=%s (%dB, %d ev, %dt)", stateHash1, string.ByteLength(state1), replayState.replayEventCount, replayState.replayTotalTicks)
+		replayState.replayNoticeText = replayState.replayVerifyText
+	} else {
+		replayState.replayVerifyText = sprintf("2x REPLAY FAIL: state mismatch %s != %s", stateHash1, stateHash2)
+		replayState.replayNoticeText = replayState.replayVerifyText
+	}
+}

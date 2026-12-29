@@ -1,0 +1,12 @@
+package cxoseditor
+
+import "cxoswindow"
+
+// EditorTextTopFof returns the Y top of the text viewport (below the tab bar
+// in SUBLIME, unchanged in EDITOR and NANO).
+func EditorTextTopFof(windowDef *cxoswindow.WindowDef) (textTop i32) {
+	textTop = EditorTextTop
+	if windowDef.windowAppIndex == cxoswindow.AppIndexSublime {
+		textTop = EditorTextTop + EditorSublimeTabBarHeight
+	}
+}

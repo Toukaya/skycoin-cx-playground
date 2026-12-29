@@ -33,7 +33,7 @@ func PeditCommandRunFon(folderPath cxostext.FilePath, argumentText str) (resultL
 	}
 	var filePath cxostext.FilePath = cxostext.FilePathJoinedFof(folderPath, pathName)
 	if operationCode == PeditOperationCodeCheck {
-		resultLines = PeditCheckRunFon(filePath, pathName)
+		resultLines = PeditCheckRunFof(filePath, pathName)
 		return
 	}
 	var lineNumber i32
