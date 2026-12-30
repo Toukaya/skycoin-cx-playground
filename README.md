@@ -107,7 +107,7 @@ of `cxoswindow`, which runs the commands in its next update.
 
 | App | Does |
 | --- | --- |
-| TERM | a console: `ls`, `cd`, `cat`, `write`, `mkdir`, `rm` over the files of the page, `open`, `new` for one more window of an app, `ps`, `scan`, `date`, `uptime` and `help`. `pedit` edits a file by line: `pedit check <path>` runs the balanced-syntax check, `add-comment <path> <line> <text>`, `replace-line <path> <line> <text>` and `insert-after <path> <line> <text>` write the file only when the result passes that check, and `pedit list-ops` lists these forms |
+| TERM | a console: `ls`, `cd`, `cat`, `write`, `mkdir`, `rm` over the files of the page, `open`, `new` for one more window of an app, `ps`, `scan`, `date`, `uptime` and `help`, `cx`, see [below](#cx-in-term), and `pedit` (`pedit check <path>`, `add-comment`, `replace-line`, `insert-after`, `list-ops`) |
 | VAULT | a file browser with a preview of the selected file, which Enter or a second click opens in EDITOR |
 | EDITOR | a text editor with a FOLDERS sidebar (Ctrl+B hides or shows it), up to 8 file tabs (click `x` to close, Ctrl+Tab for next), a right-side minimap with scrollbar, and keyword colors; collapsing the sidebar on a single file (or opening a file from VAULT) uses the plain single-file view. Ctrl+S saves, Ctrl+O opens a file, `*` marks unsaved text (including background tabs), and `new editor` in TERM opens one more window |
 | CONTEXT | a viewer of the snapshot under `~/contexts`: the index of contexts, the PROJECTION of the selected context, its IMPORTS, a log and a violations file. It opens a context by id, such as `ctx-001`, or by package name |
@@ -132,6 +132,34 @@ the right end of the task bar switches to the AI mode, where the focused
 window fills the screen above the task bar and the other open windows keep
 their places; the button then reads `[WIN]` and switches back to the floating
 windows.
+
+### cx in TERM
+
+| Command | Does |
+| --- | --- |
+| `cx FILE.cx [++ARGUMENT ...]` | compiles and runs a program |
+| `cx check FILE.cx` | compiles it, does not run it |
+| `cx build -o FILE FILE.cx` | writes the compiled program to a file |
+| `cxcorefile FILE [++ARGUMENT ...]` | runs that file |
+
+Each may name several source files. TERM shows the output and the errors line by
+line as they come, then a line such as `exit status 1, compile errors 3, 140 ms`.
+Ctrl+C stops the program. It also stops after 60 seconds, or when it has printed a
+million characters. A second program is refused while one runs.
+
+The page runs the command in a Worker (`dist/js/cx-command.js`), so the desktop
+goes on. The Worker gets the `cx.wasm` that runs the desktop, which is no new
+download. `cxcorefile.wasm`, 2.2 MB compressed, is fetched when a built file first
+runs. A built file is the program after a line of text in place of a core, some
+kilobytes, because no core can read its own file in a browser.
+
+No flag of cx is taken, so a program reaches no files, no clock and no network.
+The files must be below the home folder and outside the folders of SKYCHAT and of
+the links to the page. `cx build` replaces only a file that it made. `cx check`
+does not notice a library that is not enabled, which ends a run with status 12.
+
+TERM and the page talk through two files in `deepline/term-link`,
+`input_cx_command.txt` and `output_cx_command.txt` (`dist/js/os-term.js`).
 
 SKYCHAT shows your public key with a COPY button. Paste the key of the other
 person, type a message and press Enter. The key is made at the first start and
@@ -212,6 +240,7 @@ folder and the skycoin-cx-playground-android files.
 | `cxos-window` | a click on an icon opens a window, a drag of its title bar moves it, its close box closes it, and the APPS menu and escape open and close another from the keyboard |
 | `cxos-window-two` | `new vault` in TERM opens a second VAULT window, which shows another folder and closes alone |
 | `cxos-console` | commands typed into TERM run, and a file it writes is in bottle's filesystem |
+| `cxos-term-cx` | `cx`, `cx check`, `cx build` and `cxcorefile` typed into TERM, and an endless loop that Ctrl+C stops |
 | `cxos-files-kept` | a file written in TERM and a picture saved in Sketch are there after a reload |
 | `cxos-skychat` | SKYCHAT makes a key, exchanges messages with the Go code of skywire through a local dmsg server, answers wrong and unknown keys in words, starts its program again when it ends, and has the same key after a reload. No frame takes a second |
 | `cxos-replay` | DEEPLINE runs recorded events, also of windows that the agent moved, in a Worker without drawing, twice with the same state at the end, and a file that is no recording ends it with status 1. It needs no graphics card and runs in CI |
@@ -219,13 +248,14 @@ folder and the skycoin-cx-playground-android files.
 | `cxos-editor` | VAULT opens two files in two windows of EDITOR, keys and a click move the cursor, a long file scrolls, one file is saved, and the other is closed without a save and stays as it was |
 | `cxos-agent-control` | the agent, with recorded steps, opens, moves, reads and closes TERM, writes a file and runs a program after a person allows it, and the key and messages of SKYCHAT stay out of its reach |
 | `cxos-agent-window` | AGENT runs the example with no key and no backend, its buttons stop a program and open the setting |
-| `agent-backend` | the setting refuses an address that is not on this computer, and the agent on both pages gets answers from a local `backendstore serve`, whose key no page has. The key and the model are not real |
+| `agent-backend` | the setting refuses an address that is not on this computer, a failed request is sent again from the window, and the agent on both pages gets answers from a local `backendstore serve`, whose key no page has. The key and the model are not real |
 | `workstation-agent-control` | the agent, with recorded steps, opens, moves, reads and closes a terminal, writes a file and runs a program after a person allows it, and paths out of the home folder are refused |
 | `workstation-agent-window` | the agent window runs the example with no key and no backend, and Stop ends a program |
 | `cx-stdin-typed-lines` | lines typed into the input box reach CX `read()` of a running program, in order |
 | `cx-ir-build-and-run` | `cx build` in the browser and on the host, and `cxcorefile` runs both IR files in the browser |
 | `cx-net-tcp-loopback`, `cx-net-udp-loopback` | the TCP and UDP tests of skycoin-cx run live on loopback and from their replay records |
 | `cx-net-websocket-dmsg` | a CX dmsg client on the DEEPLINE page registers and exchanges Skychat messages with the Go code of skywire through the WebSocket of a local dmsg server |
+| `cx-term-command-line` | the page runs the cx command lines of TERM: a program, one with three errors, a check, a build and its result, an endless loop that is stopped, refused flags and paths, and the fields of the answer to the agent. It needs no graphics card and runs in CI |
 | `cx-skychat-service` | the chat program of SKYCHAT runs in a Worker and exchanges a message through a local dmsg server, with a small CX program in place of the window. It needs no graphics card and runs in CI |
 | `forth-repl-typed-lines` | lines typed into the cx-forth REPL, ARROWUP history, and `CX-RUN fib` equal to the host cxforth |
 | `microagent-<agent>-replay` | two replays of the femtoclaw, mimiclaw and zclaw CX ports print their expected output |
@@ -293,14 +323,27 @@ where vnet is, and a net program that never waits there holds the page.
 An agent can control both desktops, `desk.html` and `os.html`. In the
 workstation it is the app `agent`, in DEEPLINE the window AGENT. Type a task, or
 press Example, which needs no model and no key. The window shows each thing the
-agent does and what came of it, and Stop ends the task.
+agent does and what came of it, and Stop ends the task. When a request to the
+model fails, the window offers "Send the failed request again" (in DEEPLINE SEND
+FAILED AGAIN), which continues the same task without a new message.
 
 The agent can list, open, close, focus and move windows, read the text of a
 window, list, read and write files in the home folder, and run a program. It
 asks before it writes a file or runs a program, and shows the whole text or
 command. "Allow all in this task" turns the questions off until the task ends.
 Its file operations cannot leave the home folder. In DEEPLINE it cannot read the
-messages or the key of SKYCHAT, and it runs only `cx` with files and no flags.
+messages or the key of SKYCHAT, and it runs only the commands of
+[cx in TERM](#cx-in-term).
+
+In DEEPLINE the answer to a program, in `answer.json` and in the talk of
+`agentService.view()`, has fields for a score beside its text:
+
+| Field | Holds |
+| --- | --- |
+| `output_exit_status_code` | the exit status, 1 for compile errors, 130 for a program that was stopped |
+| `output_compile_error_count` | the errors of the compiler |
+| `output_elapsed_milliseconds` | the time from the start of the Worker to the exit |
+| `output_stop_reason` | `user`, `time-limit`, `output-limit`, or empty when the program ended by itself |
 
 The agent is `cx-agent` of [skycoin-cx-agents](https://github.com/skycoin/skycoin-cx-agents),
 a CX program. `make site` builds it into `cx-agent.wasm`, which runs in a
@@ -316,6 +359,7 @@ its answer as files that are not kept, below `/tmp/cx-agent` and, for DEEPLINE,
 | `agent-permission.js` | asks the user |
 | `agent-window.js`, `desk-agent.js` | the window and the commands of the workstation |
 | `os-agent.js` | the window and the commands of DEEPLINE |
+| `cx-command.js` | checks and runs a command line of `cx` for the agent and for TERM |
 
 ## A model
 
@@ -330,6 +374,20 @@ stays in KEYFILE on your computer. The page has no field for it and never gets
 it, and it refuses an address that is not on the same computer. The browser may
 ask whether the page may access apps on this device, which it must to reach the
 backend. What the agent reads on the desktop goes to the model.
+
+# Licence
+
+The code of this repository is under the [BSD-1-Clause licence](LICENSE). The
+hosted page also contains `cx-agent` of
+[skycoin-cx-agents](https://github.com/skycoin/skycoin-cx-agents), which is
+AGPL-3.0-only, so the site that `make site` builds is distributed
+under the AGPL-3.0-only, except for the programs of the Games group, among them
+chaosrack. They are separate works, and the notice does not cover them.
+
+The agent is not in this repository. `make site`
+fetches the commit named in the Makefile, puts its licence and notices in
+`licences/` of the site, and writes the two commits that the site was built
+from into `licence.html`, which every page links to.
 
 # dmsg in the browser
 
@@ -383,8 +441,13 @@ compiler keeps process wide state, so reusing one process gave wrong results
 from the second program on. A child that runs longer than 20 seconds is
 killed and the reply ends with `Timed out.`
 
-The Dockerfile predates the move to skycoin-cx and has not been rebuilt. It
-needs skycoin-cx to be published, or both repositories in the build context.
+`make server-image` builds the site and then the docker image of
+`docker/cx-playground-server.dockerfile`, which holds the server and the site. Run
+it with:
+
+```
+docker run --rm -p 127.0.0.1:5336:5336 cx-playground-server
+```
 
 ## Dependency graph
 
